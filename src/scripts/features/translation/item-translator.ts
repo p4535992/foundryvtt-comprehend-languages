@@ -3,18 +3,18 @@
  * @module
  */
 
-import { translationKey } from "../../constants.ts";
 import { logger } from "../../logger.ts";
-import { translateHtml } from "./deepl-client.ts";
-import { describeTranslationError, showErrorDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { hasTranslatableText } from "./deepl-client.ts";
 import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
-import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
+import type { TranslationSettings } from "./settings.ts";
+import { notifyNothingToTranslate, runTranslation, translateWithSettings } from "./translation-run.ts";
 import type { Translator } from "./translator.ts";
 
 /** Description paths used by the supported game systems, most specific first. */
 const DESCRIPTION_PATHS = ["system.description.value", "system.description"] as const;
 
+/** Description path and its current text. */
 interface ItemDescription {
   path: (typeof DESCRIPTION_PATHS)[number];
   value: string;
@@ -23,7 +23,7 @@ interface ItemDescription {
 function readDescription(item: Item): ItemDescription | null {
   for (const path of DESCRIPTION_PATHS) {
     const value = foundry.utils.getProperty(item, path);
-    if (typeof value === "string" && value.trim().length > 0) return { path, value };
+    if (typeof value === "string" && hasTranslatableText(value)) return { path, value };
   }
   return null;
 }
@@ -42,46 +42,24 @@ export class ItemTranslator implements Translator<Item> {
   async translateButton(documentToTranslate: Item): Promise<void> {
     const description = readDescription(documentToTranslate);
     if (!description) {
-      ui.notifications?.info(
-        game.i18n.format(translationKey("Translation.Notifications.NothingToTranslate"), {
-          document: documentToTranslate.name,
-        }),
-      );
+      notifyNothingToTranslate(documentToTranslate.name);
       return;
     }
-    const settings = readTranslationSettings();
-    if (!settings.token) {
-      showTokenMissingDialog();
-      return;
-    }
-    try {
+    await runTranslation("Translating an item failed.", async (settings) => {
       if (settings.inPlace) await this.translateInPlace(documentToTranslate, description, settings);
       else await this.translateToNewItem(documentToTranslate, description, settings);
-    } catch (error) {
-      logger.error("Translating an item failed.", error);
-      showErrorDialog(describeTranslationError(error));
-    }
+    });
   }
 
   private async translateInPlace(item: Item, description: ItemDescription, settings: TranslationSettings) {
-    const translation = await translateHtml(
-      description.value,
-      settings.token,
-      settings.targetLanguage,
-      settings.formality,
-    );
+    const translation = await translateWithSettings(description.value, settings);
     await this.updateDescription(item, description.path, translation);
   }
 
   private async translateToNewItem(item: Item, description: ItemDescription, settings: TranslationSettings) {
-    const folder = await determineFolder(item, settings.targetLanguage, settings.separateFolder);
-    const name = await determineNewName(item);
-    const translation = await translateHtml(
-      description.value,
-      settings.token,
-      settings.targetLanguage,
-      settings.formality,
-    );
+    const folder = await determineFolder(item, settings);
+    const name = await determineNewName(item, settings);
+    const translation = await translateWithSettings(description.value, settings);
     const source = itemCreateSource(item);
     const created = await Item.createDocuments([{ ...source, name, folder: folder?.id ?? null }]);
     const translated = created[0];

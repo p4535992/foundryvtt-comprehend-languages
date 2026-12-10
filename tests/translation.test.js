@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   convertLegacyLinks,
+  hasTranslatableText,
   splitAtParagraphs,
   splitHtml,
   translateHtml,
@@ -145,6 +146,26 @@ test("translates a long HTML document one paragraph at a time", async (t) => {
 
   assert.equal(await translateHtml("<p>A</p><p>B</p>", "token", "DE"), "<p>t1</p><p>t2</p>");
   assert.deepEqual(texts, ["<p>A</p>", "<p>B</p>"]);
+});
+
+test("keeps fragments without text and does not request them", async (t) => {
+  const texts = [];
+  stubFetch(t, async (url) => {
+    texts.push(new URL(String(url)).searchParams.get("text"));
+    return jsonResponse({ translations: [{ text: "<p>t</p>" }] });
+  });
+
+  assert.equal(await translateHtml("<p></p><p>B</p>", "token", "DE"), "<p></p><p>t</p>");
+  assert.deepEqual(texts, ["<p>B</p>"]);
+});
+
+test("reports whether an HTML fragment carries text", () => {
+  assert.equal(hasTranslatableText("<p>Hello</p>"), true);
+  assert.equal(hasTranslatableText("Hello"), true);
+  assert.equal(hasTranslatableText("Hello <br>"), true);
+  assert.equal(hasTranslatableText("<p></p>"), false);
+  assert.equal(hasTranslatableText("<p> </p><br>"), false);
+  assert.equal(hasTranslatableText(""), false);
 });
 
 test("retries a rate-limited paragraph before failing", async (t) => {

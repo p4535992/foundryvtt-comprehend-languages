@@ -1,0 +1,53 @@
+/**
+ * Shared entry point of the translation actions.
+ * @module
+ */
+
+import { translationKey } from "../../constants.ts";
+import { logger } from "../../logger.ts";
+import { translateHtml } from "./deepl-client.ts";
+import { describeTranslationError, showErrorDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
+
+/**
+ * Tell the user that a document carries no text to translate.
+ * @param documentName Name of the document that was about to be translated.
+ */
+export function notifyNothingToTranslate(documentName: string) {
+  ui.notifications?.info(
+    game.i18n.format(translationKey("Translation.Notifications.NothingToTranslate"), { document: documentName }),
+  );
+}
+
+/**
+ * Translate a text fragment with the preferences of the current run.
+ * @param text HTML fragment to translate.
+ * @param settings Preferences of the current translation run.
+ */
+export function translateWithSettings(text: string, settings: TranslationSettings) {
+  return translateHtml(text, settings.token, settings.targetLanguage, settings.formality);
+}
+
+/**
+ * Run a translation action with the stored preferences.
+ * A missing DeepL token opens the configuration dialog instead of running the
+ * action, and a failure is reported once instead of escaping to the caller.
+ * @param failureMessage Console message used when the action fails.
+ * @param action Work to run with the stored preferences.
+ */
+export async function runTranslation(
+  failureMessage: string,
+  action: (settings: TranslationSettings) => Promise<void>,
+): Promise<void> {
+  const settings = readTranslationSettings();
+  if (!settings.token) {
+    showTokenMissingDialog();
+    return;
+  }
+  try {
+    await action(settings);
+  } catch (error) {
+    logger.error(failureMessage, error);
+    showErrorDialog(describeTranslationError(error));
+  }
+}

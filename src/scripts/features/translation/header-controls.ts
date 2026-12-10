@@ -11,9 +11,9 @@ import { ItemTranslator } from "./item-translator.ts";
 import { SelectionTranslator } from "./selection-translator.ts";
 
 /** Action name of the translate control added to the sheet header. */
-export const TRANSLATE_ACTION = "comprehendLanguagesTranslate";
+const TRANSLATE_ACTION = "comprehendLanguagesTranslate";
 /** Keybinding action that translates the current selection. */
-export const TRANSLATE_SELECTION_ACTION = "translate-highlighted-text";
+const TRANSLATE_SELECTION_ACTION = "translate-highlighted-text";
 
 interface DocumentApplication {
   document?: unknown;

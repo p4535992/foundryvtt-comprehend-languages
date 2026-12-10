@@ -5,23 +5,24 @@
 
 import { translationKey } from "../../constants.ts";
 import { logger } from "../../logger.ts";
-import { translateHtml } from "./deepl-client.ts";
-import { describeTranslationError, showErrorDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { hasTranslatableText } from "./deepl-client.ts";
 import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
-import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
+import type { TranslationSettings } from "./settings.ts";
+import { delay } from "./timing.ts";
+import { notifyNothingToTranslate, runTranslation, translateWithSettings } from "./translation-run.ts";
 import type { Translator } from "./translator.ts";
 
 /** Pause between two journal pages, in milliseconds, to stay inside the DeepL rate limits. */
 const PAGE_SPACING_MS = 5000;
 
-function delay(milliseconds: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
-}
-
 function getPageContent(page: JournalEntryPage) {
   const content = page.text?.content;
   return typeof content === "string" ? content : "";
+}
+
+function hasText(page: JournalEntryPage) {
+  return hasTranslatableText(getPageContent(page));
 }
 
 function notify(key: string, documentName: string) {
@@ -47,40 +48,42 @@ function pageCreateSource(page: JournalEntryPage) {
 export class JournalEntryTranslator implements Translator<JournalEntry> {
   /** Translate the entry in place or into a new journal, reporting failures in a dialog. */
   async translateButton(documentToTranslate: JournalEntry): Promise<void> {
-    const settings = readTranslationSettings();
-    if (!settings.token) {
-      showTokenMissingDialog();
+    if (![...documentToTranslate.pages].some((page) => hasText(page))) {
+      notifyNothingToTranslate(documentToTranslate.name);
       return;
     }
-    try {
+    await runTranslation("Translating a journal entry failed.", async (settings) => {
       if (settings.inPlace) await this.translateInPlace(documentToTranslate, settings);
       else await this.translateToNewEntry(documentToTranslate, settings);
-    } catch (error) {
-      logger.error("Translating a journal entry failed.", error);
-      showErrorDialog(describeTranslationError(error));
-    }
+    });
   }
 
   private async translateInPlace(entry: JournalEntry, settings: TranslationSettings) {
     for (const page of entry.pages) {
-      const content = getPageContent(page);
-      if (!content) continue;
-      const translation = await translateHtml(content, settings.token, settings.targetLanguage, settings.formality);
+      if (!hasText(page)) continue;
+      const translation = await translateWithSettings(getPageContent(page), settings);
       const format = page.text?.format ?? CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML;
       await page.update({ text: { content: translation, format } });
     }
   }
 
   private async translateToNewEntry(entry: JournalEntry, settings: TranslationSettings) {
+    const translatablePages = new Set([...entry.pages].filter((page) => hasText(page)));
     notify("Translation.Notifications.Started", entry.name);
-    const folder = await determineFolder(entry, settings.targetLanguage, settings.separateFolder);
-    const name = await determineNewName(entry);
+    const folder = await determineFolder(entry, settings);
+    const name = await determineNewName(entry, settings);
     const pages: DeepPartial<JournalEntryPage["_source"]>[] = [];
     for (const page of entry.pages) {
+      const source = pageCreateSource(page);
+      if (!translatablePages.has(page)) {
+        pages.push(source);
+        continue;
+      }
       notify("Translation.Notifications.WorkingOn", page.name);
-      pages.push(await this.translatePage(page, settings));
+      pages.push(await this.translatePage(page, source, settings));
       await delay(PAGE_SPACING_MS);
     }
+
     const source = entryCreateSource(entry);
     const created = await JournalEntry.createDocuments([{ ...source, name, folder: folder?.id ?? null, pages }]);
     logger.info(`Created the translated journal entry ${created[0]?.name ?? name}.`);
@@ -88,14 +91,14 @@ export class JournalEntryTranslator implements Translator<JournalEntry> {
 
   private async translatePage(
     page: JournalEntryPage,
+    source: Partial<JournalEntryPage["_source"]>,
     settings: TranslationSettings,
   ): Promise<DeepPartial<JournalEntryPage["_source"]>> {
-    const source = pageCreateSource(page);
-    const content = getPageContent(page);
-    if (!content) return source;
-    const translation = await translateHtml(content, settings.token, settings.targetLanguage, settings.formality);
+    const name = await determineNewName(page, settings);
+    const translation = await translateWithSettings(getPageContent(page), settings);
     return {
       ...source,
+      name,
       text: {
         ...source.text,
         content: translation,

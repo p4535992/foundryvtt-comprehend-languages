@@ -29,15 +29,15 @@ The source manifest retains its boolean `"socket": true`. The runtime convenienc
 
 The DeepL preferences are registered in `src/scripts/features/translation/settings.ts` and are read once per translation run by `readTranslationSettings()`. They keep the keys of the previous releases, so an existing world keeps its token and preferences after the upgrade.
 
-| Setting                | Stored key               | Scope | Default       | Effect                                                                  |
-| ---------------------- | ------------------------ | ----- | ------------- | ----------------------------------------------------------------------- |
-| DeepL Token            | `deepl-token`            | world | empty         | Authentication key of the DeepL API account.                            |
-| Target Language        | `target-language`        | world | `DE`          | DeepL target language, limited to the codes in `TARGET_LANGUAGE_CODES`. |
-| Formality              | `formality`              | world | `prefer_more` | Formal or informal register, where the target language supports it.     |
-| Translate In Place     | `in-place`               | world | off           | Replace the original text instead of creating a translated document.    |
-| Separate Folder        | `separate-folder`        | world | off           | Store translated documents in their own folder.                         |
-| Translate Folder Name  | `translate-folder-name`  | world | off           | Translate the name of the new folder instead of prefixing it.           |
-| Translate Journal Name | `translate-journal-name` | world | off           | Translate the document name instead of prefixing it.                    |
+| Setting                | Stored key               | Scope | Default       | Effect                                                                               |
+| ---------------------- | ------------------------ | ----- | ------------- | ------------------------------------------------------------------------------------ |
+| DeepL Token            | `deepl-token`            | world | empty         | Authentication key of the DeepL API account.                                         |
+| Target Language        | `target-language`        | world | `DE`          | DeepL target language, limited to the codes in `TARGET_LANGUAGE_CODES`.              |
+| Formality              | `formality`              | world | `prefer_more` | Formal or informal register, where the target language supports it.                  |
+| Translate In Place     | `in-place`               | world | off           | Replace the original text instead of creating a translated document.                 |
+| Separate Folder        | `separate-folder`        | world | off           | Store translated documents in their own folder.                                      |
+| Translate Folder Name  | `translate-folder-name`  | world | off           | Translate the name of the new folder instead of prefixing it.                        |
+| Translate Journal Name | `translate-journal-name` | world | off           | Translate the names of journals, journal pages, and items instead of prefixing them. |
 
 The client debug setting (`debug`) stays separate from these world settings. The DeepL endpoint is a constant in `src/scripts/features/translation/deepl-client.ts`; the request spacing, the exponential backoff, and the retry count are constants in the same module.
 

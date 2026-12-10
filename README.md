@@ -68,37 +68,37 @@ A bit of setup work is required before the module functions.
 1. Create a DeepL API Free account at [DeepL](https://www.deepl.com/pro#developer). The Free plan covers 500,000 characters per month, which is more than a typical adventure needs. A credit card is required during registration and is not charged unless the account is upgraded to Pro.
 2. Open the DeepL account settings and copy the "Authentication Key for DeepL API".
 
-![DeepL token](img/deepl-token-copy.png)
+![DeepL token](wiki/img/deepl-token-copy.png)
 
 3. Enable the module in your world, open **Configure Settings → Module Settings**, and paste the key into **DeepL Token**. The same page holds the translation preferences.
 
-![Module settings](img/settings.png)
+![Module settings](wiki/img/settings.png)
 
 The settings are stored per world and keep the keys of the previous releases, so an existing world keeps its token and preferences after the upgrade.
 
-| Setting                | Stored key               | Default       | Effect                                                               |
-| ---------------------- | ------------------------ | ------------- | -------------------------------------------------------------------- |
-| DeepL Token            | `deepl-token`            | empty         | Authentication key of the DeepL API account.                         |
-| Target Language        | `target-language`        | `DE`          | DeepL target language of the translation.                            |
-| Formality              | `formality`              | `prefer_more` | Formal or informal register, where the target language supports it.  |
-| Translate In Place     | `in-place`               | off           | Replace the original text instead of creating a translated document. |
-| Separate Folder        | `separate-folder`        | off           | Store translated documents in their own folder.                      |
-| Translate Folder Name  | `translate-folder-name`  | off           | Translate the name of the new folder instead of prefixing it.        |
-| Translate Journal Name | `translate-journal-name` | off           | Translate the document name instead of prefixing it.                 |
+| Setting                | Stored key               | Default       | Effect                                                                               |
+| ---------------------- | ------------------------ | ------------- | ------------------------------------------------------------------------------------ |
+| DeepL Token            | `deepl-token`            | empty         | Authentication key of the DeepL API account.                                         |
+| Target Language        | `target-language`        | `DE`          | DeepL target language of the translation.                                            |
+| Formality              | `formality`              | `prefer_more` | Formal or informal register, where the target language supports it.                  |
+| Translate In Place     | `in-place`               | off           | Replace the original text instead of creating a translated document.                 |
+| Separate Folder        | `separate-folder`        | off           | Store translated documents in their own folder.                                      |
+| Translate Folder Name  | `translate-folder-name`  | off           | Translate the name of the new folder instead of prefixing it.                        |
+| Translate Journal Name | `translate-journal-name` | off           | Translate the names of journals, journal pages, and items instead of prefixing them. |
 
 ## Use the module
 
 Open a journal entry or an item. A **Translate** control appears in the sheet header for the GM.
 
-![Example translation](img/example-translation.png)
+![Example translation](wiki/img/example-translation.png)
 
 The module keeps the HTML formatting of the source text. Depending on the settings, it either replaces the original text or creates a new document:
 
 - a translated copy is named `<LANG>_<original name>`, where `<LANG>` is the two-letter target language code;
-- with **Translate Journal Name** enabled, the copy uses the translated name instead;
+- with **Translate Journal Name** enabled, the copy and its journal pages use the translated names instead;
 - with **Separate Folder** enabled, the copy is stored in a folder named after the original folder, and the folder is created when it does not exist yet.
 
-Journal pages are translated one at a time, with a short pause between them to stay inside the DeepL rate limits.
+Journal pages are translated one at a time, with a short pause between them to stay inside the DeepL rate limits. Pages without text are copied unchanged, and a journal without any text reports that there is nothing to translate instead of creating an empty copy.
 
 ### Hotkey translation of selected text
 
@@ -165,13 +165,17 @@ src/
       dialogs.ts              Result, confirmation, and failure dialogs
       naming.ts               Name of a translated document
       folders.ts              Folder of a translated document
+      timing.ts               Shared delay between requests and pages
+      translation-run.ts      Token check and failure policy of the actions
       journal-translator.ts   Journal entry translation
       item-translator.ts      Item description translation
       selection-translator.ts Selected text translation
       header-controls.ts      Sheet control and keybinding registration
 build/                        TypeScript development, build, and release scripts
 tests/                        Node test runner suites
+tests/lab/                    Scenario for the local Foundry laboratory
 wiki/                         Configuration, development, runtime, and release guides
+wiki/img/                     Screenshots used by the README and the guides
 ```
 
 ## Module API
@@ -191,6 +195,14 @@ await api.openSettings();
 `npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling and HTML splitting, and the translation error mapping.
 
 `npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with a valid DeepL token before publishing.
+
+The scenario in `tests/lab/comprehend_languages.py` performs that runtime check in the local Foundry laboratory. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run:
+
+```sh
+npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
+```
+
+It verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results and the remaining gaps.
 
 ## Documentation
 

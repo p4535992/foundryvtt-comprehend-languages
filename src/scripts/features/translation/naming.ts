@@ -4,15 +4,19 @@
  */
 
 import { translateText } from "./deepl-client.ts";
-import { readTranslationSettings } from "./settings.ts";
+import type { TranslationSettings } from "./settings.ts";
 
 /**
  * Return the translated name, or the language-prefixed original name.
  * Journal pages keep their own name unless document name translation is on.
  * @param documentToTranslate Document whose name is translated.
+ * @param settings Preferences of the current translation run.
  */
-export async function determineNewName(documentToTranslate: JournalEntry | JournalEntryPage | Item): Promise<string> {
-  const { token, targetLanguage, translateDocumentNames } = readTranslationSettings();
+export async function determineNewName(
+  documentToTranslate: JournalEntry | JournalEntryPage | Item,
+  settings: TranslationSettings,
+): Promise<string> {
+  const { token, targetLanguage, translateDocumentNames } = settings;
   if (translateDocumentNames && token) {
     return translateText(documentToTranslate.name, token, targetLanguage);
   }

@@ -9,7 +9,7 @@ The validation gates for this release include:
 - Strict TypeScript checking, ESLint for TypeScript and JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the placeholder translation layout.
 - Prettier formatting checks using the repository's configuration.
 - Behavioral tests with the built-in Node test runner for API readiness, native query registration, caller authorization, per-user results, guarded socket alias serialization, and targeted identity changes.
-- Translation tests for the HTML splitting, the legacy link conversion, the request parameters, the typed DeepL failures for quota, token, and rate limiting, the paragraph-by-paragraph translation, and the retry of a rate-limited request.
+- Translation tests for the HTML splitting, the legacy link conversion, the request parameters, the typed DeepL failures for quota, token, and rate limiting, the paragraph-by-paragraph translation, the fragments without text, and the retry of a rate-limited request.
 - Compatibility-proxy tests for instance-method signatures, handler registration and ownership, variadic arguments, return values, recipient selection, and background broadcast errors.
 - Release tests for tag creation, stable and prerelease policies, interrupted uploads, draft recovery, and publication guards.
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
@@ -36,6 +36,28 @@ On 2026-12-02, the production build loaded in a licensed Foundry 14.371 world ru
 The player opened and closed the settings window, received the correct module status from the GM through the native socket and the positional adapter, and received successful results from both connected users in a native broadcast. The service rejected a GM-only action from the player and a query to an unknown user ID. The runtime socket alias matched the API service and both manifest serializers preserved the true socket flag. No uncaught browser errors were observed during these checks.
 
 Repeat the [runtime smoke tests](runtime.md) and [adapter checks](socketlib-migration.md#runtime-validation) after changing the module. The runtime result above covers the named scenarios on build 14.371.
+
+The translation feature calls the DeepL API. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths and a stubbed DeepL endpoint; see the laboratory section below. A real DeepL account, its quota, and its rate limits remain unverified, so repeat the smoke test with a valid token before relying on the verified compatibility.
+
+## Local laboratory run on Foundry 14.371
+
+On 2026-12-10 the production build was installed from `dist/comprehend-languages` into the private laboratory `foundryvtt-module-server-private` and loaded in the D&D 5e world `lab-dnd5e` (Foundry 14.371, dnd5e 6.1.2) with a Gamemaster session. The scenario `tests/lab/comprehend_languages.py` runs with the laboratory runner:
+
+```sh
+npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
+```
+
+The run passed with no browser exception. It verified:
+
+- the API readiness and the installed version;
+- the seven world settings with their scope, type, default value, and localized label and hint;
+- the `Alt+T` keybinding and the localized `Translate` label;
+- the translate control on journal entry and item sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
+- the DeepL token dialog opened by the control when no token is stored;
+- the "nothing to translate" notice for a page that contains only `<p></p>` and for an item without a description, without creating a copy;
+- the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, and the four requests with `target_lang`, `source_lang`, `tag_handling=html`, `formality`, and the `DeepL-Auth-Key` header.
+
+The run left the world unchanged: the temporary journals and items were deleted and the stored token was restored. The DeepL endpoint was simulated, so a real account, its quota, and its rate limits remain unverified, and the GM-only visibility of the control was not checked with a player session.
 
 ## Maintaining the verification record
 

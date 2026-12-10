@@ -3,8 +3,9 @@
  * @module
  */
 
-import { DEFAULT_FORMALITY, type Formality } from "./settings.ts";
 import { InvalidTokenError, QuotaExceededError, TooManyRequestsError, TranslationError } from "./errors.ts";
+import { DEFAULT_FORMALITY, type Formality } from "./settings.ts";
+import { delay } from "./timing.ts";
 
 /**
  * Proxy that adds the CORS headers DeepL does not send to browser clients.
@@ -33,12 +34,8 @@ const LEGACY_LINK_TYPES = [
 ] as const;
 
 /** Response body returned by the DeepL translate endpoint. */
-export interface DeepLTranslation {
+interface DeepLTranslation {
   translations: { text: string }[];
-}
-
-function delay(milliseconds: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 }
 
 /** Rewrite the legacy document link syntax into the `@UUID` form DeepL keeps intact. */
@@ -85,6 +82,11 @@ export function splitAtParagraphs(inputHtml: string): string[] {
     .split("</p>")
     .filter((element) => element.length > 0)
     .map((element) => (element.startsWith("<p") ? `${element}</p>` : element));
+}
+
+/** Report whether an HTML fragment carries text besides its tags. */
+export function hasTranslatableText(inputHtml: string) {
+  return inputHtml.replace(/<[^>]*>/g, "").trim().length > 0;
 }
 
 /**
@@ -144,7 +146,7 @@ async function translateWithRetry(
 
 /**
  * Translate a long HTML document one paragraph at a time to stay inside the
- * DeepL request limits.
+ * DeepL request limits. Fragments without text are kept as they are.
  * @param longHtml HTML document to translate.
  * @param token DeepL authentication key.
  * @param targetLanguage DeepL target language code.
@@ -159,7 +161,9 @@ export async function translateHtml(
   const parts = splitAtParagraphs(longHtml);
   const translated: string[] = [];
   for (const [index, part] of parts.entries()) {
-    translated.push(await translateWithRetry(part, token, targetLanguage, formality));
+    translated.push(
+      hasTranslatableText(part) ? await translateWithRetry(part, token, targetLanguage, formality) : part,
+    );
     if (index < parts.length - 1) await delay(REQUEST_SPACING_MS);
   }
   return translated.join("");

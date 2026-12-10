@@ -9,6 +9,8 @@ artifacts/
 .eslintcache
 coverage/
 .test-tmp/
+__pycache__/
+*.pyc
 
 # Local Foundry paths and environment values.
 foundryconfig.json

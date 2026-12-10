@@ -4,7 +4,7 @@
  */
 
 import type { DialogV2Configuration } from "@client/applications/api/_module.mjs";
-import { translationKey } from "../../constants.ts";
+import { MODULE_ID, translationKey } from "../../constants.ts";
 import { InvalidTokenError, QuotaExceededError, TooManyRequestsError } from "./errors.ts";
 
 /** Open a dialog. The Foundry API is resolved lazily so the module can be imported before Foundry boots. */
@@ -47,14 +47,9 @@ export function showTokenMissingDialog() {
 export function showTranslationDialog(translatedText: string) {
   openDialog({
     window: { title: translationKey("Translation.Dialogs.Selection.Title") },
-    content: `<p>${translatedText}</p>`,
-    buttons: [
-      {
-        action: "close",
-        label: translationKey("Translation.Dialogs.Selection.Close"),
-        default: true,
-      },
-    ],
+    // The selection is translated as HTML, so it is inserted without an extra paragraph.
+    content: `<div class="${MODULE_ID}-translation">${translatedText}</div>`,
+    buttons: [{ action: "close", label: translationKey("Translation.Dialogs.Selection.Close"), default: true }],
   });
 }
 

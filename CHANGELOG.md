@@ -4,6 +4,22 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- A journal entry without any text now reports that there is nothing to translate instead of creating an empty copy.
+- A laboratory scenario in `tests/lab/comprehend_languages.py` that verifies the translation feature in a real Foundry 14 world.
+
+### Changed
+
+- The translation actions share one token check and one failure policy, so a missing token and a DeepL failure are reported the same way from the sheet control, the item control, and the keybinding.
+- Fragments without text are kept as they are and are not sent to DeepL.
+- The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
+
+### Fixed
+
+- The **Translate Journal Name** setting translates the names of journal pages again, as in the previous releases.
+- A page or a description that contains only HTML tags is no longer sent to DeepL as if it had text.
+
 ## [14.0.0] - 2026-12-10
 
 ### Added
