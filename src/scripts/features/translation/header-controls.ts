@@ -6,6 +6,7 @@
 import type { ApplicationHeaderControlsEntry } from "@client/applications/_types.mjs";
 import { MODULE_ID, translationKey } from "../../constants.ts";
 import { logger } from "../../logger.ts";
+import { ActorTranslator } from "./actor-translator.ts";
 import { JournalEntryTranslator } from "./journal-translator.ts";
 import { ItemTranslator } from "./item-translator.ts";
 import { SelectionTranslator } from "./selection-translator.ts";
@@ -19,16 +20,22 @@ interface DocumentApplication {
   document?: unknown;
 }
 
-async function translateDocument(documentToTranslate: JournalEntry | Item) {
+function isTranslatableDocument(value: unknown): value is JournalEntry | Item | Actor {
+  return value instanceof JournalEntry || value instanceof Item || value instanceof Actor;
+}
+
+async function translateDocument(documentToTranslate: JournalEntry | Item | Actor) {
   if (documentToTranslate instanceof JournalEntry) {
     await new JournalEntryTranslator().translateButton(documentToTranslate);
-  } else {
+  } else if (documentToTranslate instanceof Item) {
     await new ItemTranslator().translateButton(documentToTranslate);
+  } else {
+    await new ActorTranslator().translateButton(documentToTranslate);
   }
 }
 
 /**
- * Add the translate control to the journal and item sheets.
+ * Add the translate control to the journal, item, and actor sheets.
  * ApplicationV2 header controls are icon buttons, so the control shows the
  * localized label as its tooltip.
  */
@@ -36,7 +43,7 @@ export function registerTranslationHeaderControls() {
   Hooks.on("getHeaderControlsApplicationV2", (app: DocumentApplication, controls: ApplicationHeaderControlsEntry[]) => {
     if (!game.user?.isGM) return;
     const documentToTranslate = app?.document;
-    if (!(documentToTranslate instanceof JournalEntry) && !(documentToTranslate instanceof Item)) return;
+    if (!isTranslatableDocument(documentToTranslate)) return;
     if (controls.some((control) => control.action === TRANSLATE_ACTION)) return;
     controls.push({
       action: TRANSLATE_ACTION,

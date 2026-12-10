@@ -55,10 +55,10 @@ Both runs passed with no browser exception.
 - the API readiness and the installed version;
 - the fifteen world settings with their scope, type, default value, and localized label and hint;
 - the `Alt+T` keybinding and the localized `Translate` label;
-- the translate control on journal entry and item sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
+- the translate control on journal entry, item, and actor sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
 - the DeepL token dialog opened by the control when the DeepL provider has no token;
-- the "nothing to translate" notice for a page that contains only `<p></p>` and for an item without a description, without creating a copy;
-- the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, and four requests, two of them with `tag_handling=html` for the content and two plain-text requests for the names, all with `target_lang`, `source_lang`, `formality`, and the `DeepL-Auth-Key` header.
+- the "nothing to translate" notice for a page that contains only `<p></p>`, for an item without a description, and for an actor without a biography, without creating a copy;
+- the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, an actor biography translated in place with its `<p>` markup kept, a translated copy of the actor with a translated name, and seven requests, four of them with `tag_handling=html` for the content and three plain-text requests for the names, all with `target_lang`, `source_lang`, `formality`, and the `DeepL-Auth-Key` header.
 
 `comprehend_languages_providers.py` stubbed every provider endpoint and verified, on a page that mixes `<strong>`, `.secret`, a `content-link` with `data-uuid`, `@UUID[Actor.abc123]{Goblin}`, and `[[/r 2d6+3 # danni]]`:
 
@@ -70,6 +70,12 @@ Both runs passed with no browser exception.
 - the documentation link of each panel pointed to the official page of that provider, opened in a new tab with `rel="noopener noreferrer"`, and named the provider in its accessible label.
 
 The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, and the GM-only visibility of the control was not checked with a player session.
+
+### Actor biography run
+
+On 2026-12-10 the actor path was verified in the same world. The extended `comprehend_languages.py` run passed with the translate control on an NPC sheet, the "nothing to translate" notice for an actor without a biography, and an in-place biography translation that kept its `<p>` markup; the stubbed endpoint received five requests, three of them with `tag_handling=html`.
+
+A separate run opened the Goblin of the D&D 5e SRD bestiary, imported into the world from the bestiary compendium, and pressed the control with the DeepL endpoint stubbed: the 4,583-character biography kept its `<div class="ve-rd__b">` markup and its text was rewritten. The run restored the original biography and the world settings afterwards, and a read-back confirmed the original text and length. The provider was simulated, so the quality of a real translation of an imported biography is not covered.
 
 ### Live DeepL run
 

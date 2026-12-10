@@ -2,15 +2,15 @@
 
 The scenario needs a Gamemaster session in a world where the module is active.
 It checks the API contract, the world settings, the localization, the Alt+T
-keybinding, the translate control of journal and item sheets, the DeepL-token
-dialog, and the "nothing to translate" guard. Foundry 14.371 renders the
-`getHeaderControlsApplicationV2` entries in the toggle-controls menu of the
+keybinding, the translate control of journal, item, and actor sheets, the
+DeepL-token dialog, and the "nothing to translate" guard. Foundry 14.371 renders
+the `getHeaderControlsApplicationV2` entries in the toggle-controls menu of the
 sheet, so the scenario opens that menu and presses the "Translate" entry. It
-then runs one in-place and one copy translation and deletes the translated
-documents: with a stored DeepL token it calls the real service, without a token
-it stubs the DeepL endpoint in the page so the module pipeline is still
-exercised. Only DeepL requires a token, so the dialog checks select that
-provider and the world provider is restored afterwards.
+then runs one in-place and one copy translation for a journal and for an actor,
+and deletes the translated documents: with a stored DeepL token it calls the real
+service, without a token it stubs the DeepL endpoint in the page so the module
+pipeline is still exercised. Only DeepL requires a token, so the dialog checks
+select that provider and the world provider is restored afterwards.
 
 Run it from the laboratory root with the module prepared:
 
@@ -30,6 +30,7 @@ TOKEN_TITLE = "DeepL Token missing"
 ERROR_TITLE = "Error during translation"
 NOTHING = "Nothing to translate"
 SOURCE_TEXT = "<p>The dragon guards the treasure.</p>"
+SOURCE_BIOGRAPHY = "<p>The goblin ambushes the caravan.</p>"
 
 EXPECTED_SETTINGS = {
     "provider": ("world", "mymemory", "String"),
@@ -94,6 +95,18 @@ CREATE_ITEM = """async ({name, description}) => {
   const item = await Item.create({name, type: 'loot', system: {description: {value: description}}});
   await item.sheet.render({force: true});
   return {id: item.id, appId: item.sheet.id, name: item.name};
+}"""
+
+CREATE_ACTOR = """async ({name, biography}) => {
+  const actor = await Actor.create({name, type: 'npc', system: {details: {biography: {value: biography}}}});
+  await actor.sheet.render({force: true});
+  return {id: actor.id, appId: actor.sheet.id, name: actor.name};
+}"""
+
+READ_ACTOR = """id => {
+  const actor = game.actors.get(id);
+  if (!actor) return null;
+  return {name: actor.name, biography: actor.system?.details?.biography?.value ?? ''};
 }"""
 
 READ_MENU = """() => [...document.querySelectorAll('#context-menu .context-item')].map((item, index) => ({
@@ -191,6 +204,7 @@ def remove_leftovers(page):
       const marker = 'Comprehend Languages ';
       for (const entry of game.journal.filter(entry => entry.name.includes(marker))) await entry.delete();
       for (const item of game.items.filter(item => item.name.includes(marker))) await item.delete();
+      for (const actor of game.actors.filter(actor => actor.name.includes(marker))) await actor.delete();
     }""")
 
 
@@ -238,6 +252,9 @@ def close_error_dialog(page):
 
 def press_translate(page, app_id, label):
     """Open the toggle-controls menu and press the translate entry."""
+    # A permanent notification of another module sits over the sheet header and
+    # intercepts the click, so the notifications are cleared before pressing.
+    page.evaluate("() => ui.notifications?.clear()")
     page.evaluate("appId => foundry.applications.instances.get(appId)?.bringToFront()", app_id)
     page.click("#{} {}".format(app_id, TOGGLE))
     page.wait_for_selector(MENU_ITEM, timeout=15000)
@@ -361,6 +378,28 @@ def translate_in_place(page, entry):
         write_setting(page, "in-place", False)
 
 
+def translate_actor_in_place(page, actor):
+    """Translate an actor biography in place with the stored DeepL token."""
+    write_setting(page, "in-place", True)
+    try:
+        press_translate(page, actor["appId"], "actor")
+        deadline = time.time() + 180
+        while time.time() < deadline:
+            error = page.evaluate(READ_DIALOG, ERROR_TITLE)
+            expect(not error, "DeepL reported an error: {}".format(error and error["content"]))
+            translated = page.evaluate(READ_ACTOR, actor["id"])
+            biography = translated["biography"] if translated else ""
+            if biography != SOURCE_BIOGRAPHY:
+                expect(biography, "The in-place translation emptied the biography")
+                return {"name": translated["name"], "biography": biography}
+            page.wait_for_timeout(1000)
+        raise RuntimeError("The actor translation did not finish in time")
+    finally:
+        close_error_dialog(page)
+        close_menu(page)
+        write_setting(page, "in-place", False)
+
+
 def translate_copy(page, entry, target_language):
     """Translate a journal entry into a new journal with translated names."""
     write_setting(page, "in-place", False)
@@ -393,6 +432,36 @@ def translate_copy(page, entry, target_language):
         write_setting(page, "translate-journal-name", False)
 
 
+def translate_actor_copy(page, actor, target_language):
+    """Translate an actor into a new actor with a translated name."""
+    write_setting(page, "in-place", False)
+    write_setting(page, "translate-journal-name", True)
+    try:
+        before = page.evaluate("() => game.actors.contents.map(entry => entry.id)")
+        press_translate(page, actor["appId"], "actor")
+        deadline = time.time() + 240
+        while time.time() < deadline:
+            error = page.evaluate(READ_DIALOG, ERROR_TITLE)
+            expect(not error, "DeepL reported an error: {}".format(error and error["content"]))
+            after = page.evaluate("() => game.actors.contents.map(entry => entry.id)")
+            created = [actor_id for actor_id in after if actor_id not in before]
+            if created:
+                copy = page.evaluate(READ_ACTOR, created[0])
+                expect(copy["name"] != actor["name"],
+                       "The actor copy kept the original name {}".format(copy["name"]))
+                expect(not copy["name"].startswith("{}_".format(target_language)),
+                       "The actor copy kept the language prefix: {}".format(copy["name"]))
+                expect(copy["biography"] != SOURCE_BIOGRAPHY,
+                       "The actor copy kept the source biography: {}".format(copy["biography"]))
+                return {"id": created[0], "name": copy["name"], "biography": copy["biography"]}
+            page.wait_for_timeout(1000)
+        raise RuntimeError("The actor copy translation did not finish in time")
+    finally:
+        close_error_dialog(page)
+        close_menu(page)
+        write_setting(page, "translate-journal-name", False)
+
+
 def run(page, context):
     """Check the translation feature on a real world and clean up afterwards."""
     if context["module"]["id"] != MODULE:
@@ -407,6 +476,7 @@ def run(page, context):
     previous_provider = contract["settings"]["provider"]["value"]
     journals = []
     items = []
+    actors = []
     sheets = []
     result = {"contract": contract, "targetLanguage": target_language, "tokenConfigured": bool(token)}
 
@@ -440,6 +510,21 @@ def run(page, context):
             items.append(blank["id"])
             result["itemWithoutDescription"] = check_nothing_to_translate(page, blank["appId"], "item")
             close_sheet(page, blank["appId"])
+
+            actor = open_sheet(page, CREATE_ACTOR,
+                               {"name": "Comprehend Languages actor", "biography": SOURCE_BIOGRAPHY})
+            actors.append(actor["id"])
+            sheets.append(actor["appId"])
+            result["actorControl"] = check_token_dialog(page, actor["appId"], "actor")
+
+            blank_actor = open_sheet(page, CREATE_ACTOR,
+                                     {"name": "Comprehend Languages blank actor", "biography": ""})
+            actors.append(blank_actor["id"])
+            before_actors = page.evaluate("() => game.actors.size")
+            result["actorWithoutBiography"] = check_nothing_to_translate(page, blank_actor["appId"], "actor")
+            expect(page.evaluate("() => game.actors.size") == before_actors,
+                   "The actor without biography created a copy")
+            close_sheet(page, blank_actor["appId"])
         finally:
             write_setting(page, "provider", previous_provider)
 
@@ -449,6 +534,9 @@ def run(page, context):
                 result["inPlace"] = translate_in_place(page, source)
                 result["copy"] = translate_copy(page, source, target_language)
                 journals.append(result["copy"]["id"])
+                result["actorCopy"] = translate_actor_copy(page, actor, target_language)
+                actors.append(result["actorCopy"]["id"])
+                result["actorInPlace"] = translate_actor_in_place(page, actor)
             finally:
                 write_setting(page, "provider", previous_provider)
         else:
@@ -459,10 +547,17 @@ def run(page, context):
                 result["stubbedInPlace"] = translate_in_place(page, source)
                 result["stubbedCopy"] = translate_copy(page, source, target_language)
                 journals.append(result["stubbedCopy"]["id"])
+                result["stubbedActorCopy"] = translate_actor_copy(page, actor, target_language)
+                actors.append(result["stubbedActorCopy"]["id"])
+                expect("<p>" in result["stubbedActorCopy"]["biography"],
+                       "The actor copy lost its markup: {}".format(result["stubbedActorCopy"]["biography"]))
+                result["stubbedActorInPlace"] = translate_actor_in_place(page, actor)
+                expect("<p>" in result["stubbedActorInPlace"]["biography"],
+                       "The actor biography lost its markup: {}".format(result["stubbedActorInPlace"]["biography"]))
                 requests = page.evaluate(READ_REQUESTS)
-                expect(len(requests) == 4, "The stub received {} requests: {}".format(len(requests), requests))
+                expect(len(requests) == 7, "The stub received {} requests: {}".format(len(requests), requests))
                 html_requests = [request for request in requests if request["tags"] == "html"]
-                expect(len(html_requests) == 2,
+                expect(len(html_requests) == 4,
                        "The stub received {} HTML requests: {}".format(len(html_requests), requests))
                 for request in requests:
                     expect(request["target"] == target_language,
@@ -483,13 +578,14 @@ def run(page, context):
     finally:
         for app_id in sheets:
             close_sheet(page, app_id)
-        page.evaluate("""async ({journals, items}) => {
+        page.evaluate("""async ({journals, items, actors}) => {
           for (const id of journals) await game.journal.get(id)?.delete();
           for (const id of items) await game.items.get(id)?.delete();
+          for (const id of actors) await game.actors.get(id)?.delete();
           if (globalThis.__clNoticeHook) {
             ui.notifications.info = globalThis.__clNoticeHook;
             delete globalThis.__clNoticeHook;
           }
-        }""", {"journals": journals, "items": items})
+        }""", {"journals": journals, "items": items, "actors": actors})
 
     return result

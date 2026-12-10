@@ -13,7 +13,7 @@ import type { TranslationSettings } from "./settings.ts";
  * @param settings Preferences of the current translation run.
  */
 export async function determineNewName(
-  documentToTranslate: JournalEntry | JournalEntryPage | Item,
+  documentToTranslate: JournalEntry | JournalEntryPage | Item | Actor,
   settings: TranslationSettings,
 ): Promise<string> {
   if (settings.translateDocumentNames) return translatePlainText(documentToTranslate.name, settings);

@@ -13,6 +13,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - `foundry-sanitizer.ts` protects `@UUID[...]`, `@Compendium[...]`, the legacy `@Actor[...]`-style links, and `[[...]]` inline rolls behind neutral placeholders, and restores them with a pattern that tolerates the spaces a translator adds.
 - `chunker.ts` splits a long text at sentence and word boundaries for the providers that limit the length of a request, without splitting a protected expression.
 - A journal entry without any text now reports that there is nothing to translate instead of creating an empty copy.
+- Actor biographies are translated from the sheet header, with the same in-place or copy behaviour as journals and items: the module reads the biography field of the game system, so an NPC imported by another module is translated without configuration.
 - Laboratory scenarios in `tests/lab/` that verify the translation feature in a real Foundry 14 world.
 
 ### Changed

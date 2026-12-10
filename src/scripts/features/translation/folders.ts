@@ -12,7 +12,7 @@ import type { TranslationSettings } from "./settings.ts";
  * @param settings Preferences of the current translation run.
  */
 export async function determineFolder(
-  documentToTranslate: JournalEntry | Item,
+  documentToTranslate: JournalEntry | Item | Actor,
   settings: TranslationSettings,
 ): Promise<Folder | null> {
   // Foundry types the foreign folder field with the base document model, while the

@@ -11,7 +11,7 @@
 
 ## Summary
 
-Comprehend Languages translates Foundry VTT journal entries and item descriptions with a translation provider of your choice: [MyMemory](https://mymemory.translated.net/), [Lingva](https://github.com/thedaviddelta/lingva-translate), [LibreTranslate](https://libretranslate.com/), or the [DeepL API](https://www.deepl.com/pro#developer). A GM opens a journal entry or an item, uses the translate control in the sheet header, and the module writes the translation in place or into a new document named `<LANG>_<original name>`.
+Comprehend Languages translates Foundry VTT journal entries, item descriptions, and actor biographies with a translation provider of your choice: [MyMemory](https://mymemory.translated.net/), [Lingva](https://github.com/thedaviddelta/lingva-translate), [LibreTranslate](https://libretranslate.com/), or the [DeepL API](https://www.deepl.com/pro#developer). A GM opens a journal entry, an item, or an actor, uses the translate control in the sheet header, and the module writes the translation in place or into a new document named `<LANG>_<original name>`.
 
 The module was created with [PDF to Foundry](https://gitlab.com/fryguy1013/pdftofoundry) in mind: it turns imported English adventure text into the GM's language while keeping the HTML formatting of the source, the document links, and the inline rolls.
 
@@ -23,6 +23,7 @@ The current module and package version is **14.0.0**. The manifest declares Foun
 
 - Translate a journal entry, including all its pages, from the sheet header. The control is visible to the GM only.
 - Translate the description of an item, using `system.description.value` or `system.description` depending on the game system.
+- Translate the biography of an actor, using the biography field of the game system and keeping its HTML.
 - Translate the current text selection with `Alt+T` into a read-only dialog. These translations are not persisted.
 - Choose the provider: MyMemory without an account, Lingva with a list of public instances, a LibreTranslate endpoint of your own, or DeepL with an API token.
 - Show the four providers in the module settings window, with the active one, the configuration each of them still needs, and a link to its official documentation.
@@ -164,7 +165,7 @@ DeepL rewrites the sentences it receives, and it can move an inline tag: a `.sec
 
 ## Use the module
 
-Open a journal entry or an item. A **Translate** control appears in the sheet header for the GM.
+Open a journal entry, an item, or an actor. A **Translate** control appears in the sheet header for the GM.
 
 ![Example translation](wiki/img/example-translation.png)
 
@@ -175,6 +176,8 @@ The module keeps the HTML formatting of the source text. Depending on the settin
 - with **Separate Folder** enabled, the copy is stored in a folder named after the original folder, and the folder is created when it does not exist yet.
 
 Journal pages are translated one at a time, with a short pause between the requests to stay inside the rate limits of the provider. Pages without text are copied unchanged, and a journal without any text reports that there is nothing to translate instead of creating an empty copy.
+
+An actor is translated through the biography field of its game system: `system.details.biography.value` in D&D 5e and Pathfinder 2e, then `system.details.publicNotes`, `system.biography`, and `system.description.value` in the other systems. The first field that carries text is the one translated, so an imported NPC is translated without any configuration; an actor without a biography reports that there is nothing to translate.
 
 ### What the translation keeps
 
@@ -259,6 +262,7 @@ src/
       timing.ts               Shared delay between requests and pages
       journal-translator.ts   Journal entry translation
       item-translator.ts      Item description translation
+      actor-translator.ts     Actor biography translation
       selection-translator.ts Selected text translation
       header-controls.ts      Sheet control and keybinding registration
 build/                        TypeScript development, build, and release scripts
