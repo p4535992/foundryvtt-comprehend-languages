@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "repository": "p4535992/foundryvtt-module-template-ts",
+  "ref": "main",
+  "reviewedOn": "2026-12-02",
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "gitBlobSha": "a586ad16c4437f8763e4bd1151fd5114f17b6164"
+    },
+    {
+      "path": "LICENSE",
+      "gitBlobSha": "c7fdb0537c9a008b6ea443a6511a389f4d00c5be"
+    },
+    {
+      "path": "README.md",
+      "gitBlobSha": "bd2cc65316fba13dbce75004880d504736d44d6c"
+    },
+    {
+      "path": "build/build.ts",
+      "gitBlobSha": "f59d9536da358f817379e7891ed8023cccb3a507"
+    },
+    {
+      "path": "build/check-dist.ts",
+      "gitBlobSha": "27f45af145667048a90a328d78e1fe714ba2e0c0"
+    },
+    {
+      "path": "build/check-source.ts",
+      "gitBlobSha": "179222a1bf4ce72f63fc5e1326994e76b42f252e"
+    },
+    {
+      "path": "build/clean.ts",
+      "gitBlobSha": "542c8c06ed3a99fe85ddd669a0eb6dc7ce7bfd74"
+    },
+    {
+      "path": "build/config.ts",
+      "gitBlobSha": "5bd1bc2d3a095d0e9cf50e45af7223fdd74bd136"
+    },
+    {
+      "path": "build/foundry-cli.d.ts",
+      "gitBlobSha": "8d206937df9881ad7e26deb5c85369b897967725"
+    },
+    {
+      "path": "build/foundry.ts",
+      "gitBlobSha": "83c69ebf23ca62b782fc658cc71476f4c975b046"
+    },
+    {
+      "path": "build/identity.ts",
+      "gitBlobSha": "8e31d6ea227f881788b04459f87098c0189b05d6"
+    },
+    {
+      "path": "build/link.ts",
+      "gitBlobSha": "455d7fda2d427523a7852348deed26fa7ad3e066"
+    },
+    {
+      "path": "build/packs.ts",
+      "gitBlobSha": "0000506951588c2de56ecf2141d69929bf39ca13"
+    },
+    {
+      "path": "build/publish-release.ts",
+      "gitBlobSha": "f439146cdb502cab5c9e4805afddca337a453dca"
+    },
+    {
+      "path": "build/release.ts",
+      "gitBlobSha": "0e13d6f54b0dd5d14f5dd4a4c61a7724de53c1b3"
+    },
+    {
+      "path": "build/rename.ts",
+      "gitBlobSha": "9736d1fe6ca32e16e3544fea1a13669c3b172a1a"
+    },
+    {
+      "path": "build/verify-package.ts",
+      "gitBlobSha": "eccbeabf877edbac2d7ad5e995d66bcfa7350c31"
+    },
+    {
+      "path": "foundryconfig.example.json",
+      "gitBlobSha": "5489f71166fcb8e8d2203724830aea316ed3a2bb"
+    },
+    {
+      "path": "package-lock.json",
+      "gitBlobSha": "2354733e76073fdc946dc81c9d8b7ea2f5e01940"
+    },
+    {
+      "path": "package.json",
+      "gitBlobSha": "c582bfe5767cac2a14217839effc098e269b1019"
+    },
+    {
+      "path": "src/foundry.d.ts",
+      "gitBlobSha": "e0f45fb42cf1247d535326a3845397c69c10711b"
+    },
+    {
+      "path": "src/module.json",
+      "gitBlobSha": "d52db5735393cdc68d0cf3b3763b2324ee8529b7"
+    },
+    {
+      "path": "src/module.ts",
+      "gitBlobSha": "7e459a943f2aec9e87dfe192ba66aa91470608ad"
+    },
+    {
+      "path": "src/scripts/api.ts",
+      "gitBlobSha": "69e10f162e1d50431b96cdb194e53b0aa7ce13d8"
+    },
+    {
+      "path": "src/scripts/applications/module-settings.ts",
+      "gitBlobSha": "4472ffd4f47d0beb94d7f853baeb8ee28d664572"
+    },
+    {
+      "path": "src/scripts/constants.ts",
+      "gitBlobSha": "93957a83c61db904c8ac604aa28683f81400de2d"
+    },
+    {
+      "path": "src/scripts/handlebars-helpers.ts",
+      "gitBlobSha": "7ff84586f95b8e4ea2e984d9a9a2e6bd868d27ef"
+    },
+    {
+      "path": "src/scripts/hooks/index.ts",
+      "gitBlobSha": "d8d3054a0eaf84c9cd6425ef9cb0777044561f73"
+    },
+    {
+      "path": "src/scripts/hooks/init.ts",
+      "gitBlobSha": "9954603f68098af3d8665a694ce1b47b42a78e51"
+    },
+    {
+      "path": "src/scripts/hooks/setup.ts",
+      "gitBlobSha": "ababdfea1c8afcbff146a6e78a61b81da191a60e"
+    },
+    {
+      "path": "src/scripts/lib/libwrapper-shim.ts",
+      "gitBlobSha": "963e4da3bbb18f97892972e85cac06b104948db3"
+    },
+    {
+      "path": "src/scripts/logger.ts",
+      "gitBlobSha": "c06e3ff921ba089e39b485a6e829671c646f7299"
+    },
+    {
+      "path": "src/scripts/module-registry.ts",
+      "gitBlobSha": "1542862319b18aa1408d52c72d24f47ea4a98722"
+    },
+    {
+      "path": "src/scripts/settings.ts",
+      "gitBlobSha": "2ab20b8c690dd2d04225edef0d0c07037587b6ee"
+    },
+    {
+      "path": "src/scripts/socket/handlers.ts",
+      "gitBlobSha": "03d176635701bdb9fb56be2961cfa7816e0d8ba4"
+    },
+    {
+      "path": "src/scripts/socket/module-socket.ts",
+      "gitBlobSha": "325a7658537e1e0d79449e7f60639dab5dc54029"
+    },
+    {
+      "path": "src/scripts/socket/socketlib-proxy.ts",
+      "gitBlobSha": "9fa6844152ed62186ba996bd01d244aa55936fb0"
+    },
+    {
+      "path": "src/scripts/wrappers.ts",
+      "gitBlobSha": "a7135f937c42ee778e0424d4b3be6fc4a8a37d7e"
+    },
+    {
+      "path": "src/templates/module-settings.hbs",
+      "gitBlobSha": "b0b33d4aea4ea782cef0ce016b596097cf41666a"
+    },
+    {
+      "path": "tests/types/consumer.ts",
+      "gitBlobSha": "22ca5ef1cf6b2329bca9821bb0b5b231c631304c"
+    },
+    {
+      "path": "tsconfig.build.json",
+      "gitBlobSha": "0f4e9e8d2b339a40b124523694fd6e76d87baf29"
+    },
+    {
+      "path": "tsconfig.declarations.json",
+      "gitBlobSha": "de1bb07141d7d0c513c800c967d0d50bd70a4d88"
+    },
+    {
+      "path": "tsconfig.json",
+      "gitBlobSha": "6d88530a686c7a44190e0b2ee15c7058449539c4"
+    },
+    {
+      "path": "tsconfig.validation.json",
+      "gitBlobSha": "e549dfd19b4cc381c9d7be80434eda8fd8f7b8f6"
+    },
+    {
+      "path": "typedoc.json",
+      "gitBlobSha": "97bd10fdaa588a151a0c2334cffb27d8bb4e25a6"
+    },
+    {
+      "path": "vite.config.ts",
+      "gitBlobSha": "eacd27c5f9c0d26c4cdfac0ea3c778a385f40c04"
+    },
+    {
+      "path": "wiki/api.md",
+      "gitBlobSha": "847132ed0281783bcb85ce156c96e8d74b4dc282"
+    },
+    {
+      "path": "wiki/development.md",
+      "gitBlobSha": "995cd647f2ea98d69935e8a392219e138d9c38d3"
+    },
+    {
+      "path": "wiki/socketlib-migration.md",
+      "gitBlobSha": "978a864259343d0f62a4fc70929d39dfa07d20c4"
+    }
+  ],
+  "actionPins": [
+    {
+      "repository": "actions/checkout",
+      "tag": "v7",
+      "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "verifiedOn": "2026-11-19"
+    },
+    {
+      "repository": "actions/setup-node",
+      "tag": "v7",
+      "sha": "949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "verifiedOn": "2026-11-19"
+    },
+    {
+      "repository": "actions/upload-artifact",
+      "tag": "v7.0.2",
+      "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "verifiedOn": "2026-11-19"
+    },
+    {
+      "repository": "actions/download-artifact",
+      "tag": "v8.0.2",
+      "sha": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "verifiedOn": "2026-11-19"
+    }
+  ],
+  "localAdditions": [
+    {
+      "localPaths": [
+        "src/scripts/api.ts",
+        "src/scripts/module-registry.ts",
+        "src/scripts/applications/module-settings.ts",
+        "src/templates/module-settings.hbs"
+      ],
+      "decision": "Original ModuleApi readiness and status contract, reusable client-debug settings application, and guarded runtime socket alias preserving serialized manifest data."
+    },
+    {
+      "localPaths": ["src/scripts/socket/module-socket.ts", "src/scripts/socket/handlers.ts"],
+      "decision": "Original native Foundry 14 query adapter with namespaced registration, canonical caller context, explicit authorization, QUERY_USER checks, and unchanged multi-user settled results. No socketlib implementation is copied or required.",
+      "references": [
+        "https://foundryvtt.com/api/v14/variables/CONFIG.queries.html",
+        "https://foundryvtt.com/api/v14/classes/foundry.documents.User.html#query",
+        "https://foundryvtt.com/api/v14/classes/foundry.documents.User.html#queryMany",
+        "https://foundryvtt.com/api/v14/classes/foundry.documents.collections.Users.html#activeGM",
+        "https://foundryvtt.com/api/v14/variables/CONST.USER_PERMISSIONS.html"
+      ]
+    },
+    {
+      "localPaths": ["build/identity.ts", "build/rename.ts"],
+      "decision": "Original validation of the three authored identity files, structural language-root transformation, and targeted renaming with generated lockfile metadata."
+    },
+    {
+      "localPaths": ["src/scripts/socket/socketlib-proxy.ts", "wiki/socketlib-migration.md"],
+      "decision": "Original opt-in adapter for documented socketlib instance methods over ModuleSocket: variadic arguments, local handler-reference lookup, awaited single-user results including undefined, non-blocking broadcasts with error reporting, explicit caller authorization, and ownership-guarded cleanup. API contracts were reviewed without copying socketlib implementation code or emulating its globals, factories, events, protocol, or error classes.",
+      "references": [
+        "https://github.com/farling42/foundryvtt-socketlib/blob/develop/README.md",
+        "https://github.com/farling42/foundryvtt-socketlib/blob/develop/src/socketlib.js",
+        "https://foundryvtt.com/api/v14/variables/CONFIG.queries.html",
+        "https://foundryvtt.com/api/v14/classes/foundry.documents.User.html#query",
+        "https://foundryvtt.com/api/v14/classes/foundry.documents.User.html#queryMany"
+      ]
+    }
+  ]
+}

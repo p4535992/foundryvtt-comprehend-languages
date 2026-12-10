@@ -1,27 +1,15 @@
 {
+  "extends": "@dfreds/foundry-types/tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "/home/ubuntu/foundrydata/Data/modules/comprehend-languages/",
-    "rootDir": "src",
-    "allowJs": true,
-    "target": "ES2018",
-    "esModuleInterop": true,
-    "sourceMap": true,
-    "noImplicitReturns": true,
-    "moduleResolution": "node",
-    "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "@lib/*": ["src/scripts/lib/*"]
-    },
-    "typeRoots": ["node_modules/@types", "types/foundry"]
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["@dfreds/foundry-types", "vite/client"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
   },
-  "include": [
-    "./src/**/*",
-    "./src/**/*.json",
-    "./src/**/*.css",
-    ".static/**/*.json"
-  ],
-  "ts-node": {
-    "files": true
-  }
+  "include": ["src/**/*.ts"]
 }

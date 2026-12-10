@@ -1,0 +1,69 @@
+/**
+ * Show the translation result, confirmation, and failure dialogs.
+ * @module
+ */
+
+import type { DialogV2Configuration } from "@client/applications/api/_module.mjs";
+import { translationKey } from "../../constants.ts";
+import { InvalidTokenError, QuotaExceededError, TooManyRequestsError } from "./errors.ts";
+
+/** Open a dialog. The Foundry API is resolved lazily so the module can be imported before Foundry boots. */
+function openDialog(configuration: DeepPartial<DialogV2Configuration>) {
+  const { DialogV2 } = foundry.applications.api;
+  void new DialogV2(configuration).render({ force: true });
+}
+
+function closeButton() {
+  return {
+    action: "close",
+    label: translationKey("Translation.Dialogs.Error.Close"),
+    default: true,
+  };
+}
+
+/** Explain a translation failure with the localized message for its cause. */
+export function describeTranslationError(error: unknown) {
+  if (error instanceof QuotaExceededError)
+    return game.i18n.localize(translationKey("Translation.Errors.QuotaExceeded"));
+  if (error instanceof InvalidTokenError) return game.i18n.localize(translationKey("Translation.Errors.InvalidToken"));
+  if (error instanceof TooManyRequestsError) {
+    return game.i18n.localize(translationKey("Translation.Errors.TooManyRequests"));
+  }
+  return game.i18n.localize(translationKey("Translation.Errors.Unknown"));
+}
+
+/** Tell the user that the DeepL token is missing. */
+export function showTokenMissingDialog() {
+  const content = game.i18n.localize(translationKey("Translation.Dialogs.TokenMissing.Content"));
+  openDialog({
+    window: { title: translationKey("Translation.Dialogs.TokenMissing.Title") },
+    content: `<p>${content}</p>`,
+    buttons: [closeButton()],
+    modal: true,
+  });
+}
+
+/** Show a translated selection in a read-only dialog. */
+export function showTranslationDialog(translatedText: string) {
+  openDialog({
+    window: { title: translationKey("Translation.Dialogs.Selection.Title") },
+    content: `<p>${translatedText}</p>`,
+    buttons: [
+      {
+        action: "close",
+        label: translationKey("Translation.Dialogs.Selection.Close"),
+        default: true,
+      },
+    ],
+  });
+}
+
+/** Report a translation failure without hiding its cause. */
+export function showErrorDialog(message: string) {
+  openDialog({
+    window: { title: translationKey("Translation.Dialogs.Error.Title") },
+    content: `<p>${message}</p>`,
+    buttons: [closeButton()],
+    modal: true,
+  });
+}

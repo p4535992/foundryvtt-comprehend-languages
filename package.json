@@ -1,45 +1,75 @@
 {
-  "name": "foundryvtt-comprehend-languages",
+  "name": "comprehend-languages",
+  "version": "14.0.0",
+  "description": "Translate Foundry VTT journal entries and item descriptions with the DeepL API.",
   "private": true,
-  "version": "13.0.0",
-  "devDependencies": {
-    "@babel/plugin-transform-modules-commonjs": "^7.18.6",
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/exec": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
-    "@semantic-release/github": "^9.0.3",
-    "@supercharge/promise-pool": "^3.2.0",
-    "@types/jest": "^29.0.0",
-    "@types/jquery": "^3.5.14",
-    "@typescript-eslint/eslint-plugin": "^5.42.1",
-    "copy-webpack-plugin": "^11.0.0",
-    "cypress": "^12.15.0",
-    "dotenv": "^16.0.1",
-    "eslint": "^8.27.0",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-config-standard-with-typescript": "^23.0.0",
-    "eslint-plugin-import": "^2.26.0",
-    "eslint-plugin-n": "^15.5.1",
-    "eslint-plugin-prettier": "^4.2.1",
-    "eslint-plugin-promise": "^6.1.1",
-    "jest": "^28.1.3",
-    "jest-fetch-mock": "^3.0.3",
-    "semantic-release": "^21.0.6",
-    "ts-jest": "^28.0.8",
-    "ts-loader": "^9.3.1",
-    "typescript": "^4.8.4",
-    "webpack": "^5.105.2",
-    "webpack-cli": "^4.10.0"
+  "type": "module",
+  "main": "module.js",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "STB",
+  "contributors": [
+    {
+      "name": "Meneltamar",
+      "url": "https://github.com/meneltamar"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/p4535992/foundryvtt-comprehend-languages.git"
   },
+  "homepage": "https://github.com/p4535992/foundryvtt-comprehend-languages#readme",
+  "bugs": {
+    "url": "https://github.com/p4535992/foundryvtt-comprehend-languages/issues"
+  },
+  "engines": {
+    "node": ">=24.14.1"
+  },
+  "packageManager": "npm@11.9.0",
   "scripts": {
-    "test": "jest",
-    "build": "webpack --mode production",
-    "build:dev": "webpack",
-    "cy:open": "cypress open",
-    "cy:run": "cypress run"
+    "dev": "node build/build.ts --mode development",
+    "watch": "node build/build.ts --mode development --watch",
+    "hot": "vite --host 127.0.0.1",
+    "build": "node build/build.ts --mode production",
+    "stage": "node build/build.ts --mode stage",
+    "clean": "node build/clean.ts",
+    "lint": "eslint . && npm run lint:json",
+    "lint:json": "node build/check-source.ts",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run types:check && npm run docs && npm test && npm run build && node build/check-dist.ts",
+    "verify:package": "node build/verify-package.ts",
+    "release:prepare": "node build/release.ts",
+    "link": "node build/link.ts",
+    "foundry": "node build/foundry.ts",
+    "pack": "node build/packs.ts pack",
+    "unpack": "node build/packs.ts unpack",
+    "rename-module": "node build/rename.ts",
+    "upstream:check": "node build/upstream.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.build.json",
+    "types": "tsc -p tsconfig.declarations.json",
+    "types:check": "npm run types && tsc -p tsconfig.validation.json",
+    "docs": "typedoc --options typedoc.json",
+    "format:staged": "lint-staged",
+    "prepare": "node build/install-git-hooks.ts"
   },
-  "dependencies": {
-    "module-alias": "^2.2.2",
-    "node-fetch": "^2.6.7"
+  "devDependencies": {
+    "@dfreds/foundry-types": "14.370.0",
+    "@eslint/js": "10.0.1",
+    "@foundryvtt/foundryvtt-cli": "3.0.5",
+    "@types/node": "24.19.4",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "lint-staged": "17.7.0",
+    "prettier": "3.8.3",
+    "sass": "1.99.0",
+    "typedoc": "0.28.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.66.0",
+    "vite": "8.0.10"
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   }
 }

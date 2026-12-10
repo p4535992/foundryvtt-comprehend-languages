@@ -1,0 +1,21 @@
+{
+  "entryPoints": [
+    "src/scripts/api.ts",
+    "src/scripts/applications/module-settings.ts",
+    "src/scripts/socket/module-socket.ts",
+    "src/scripts/socket/socketlib-proxy.ts"
+  ],
+  "entryPointStrategy": "expand",
+  "tsconfig": "tsconfig.json",
+  "out": ".generated/reference",
+  "name": "Module developer reference",
+  "readme": "wiki/api.md",
+  "githubPages": false,
+  "treatWarningsAsErrors": true,
+  "disableSources": true,
+  "validation": {
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": ["Class", "Function", "Method", "Accessor"],
+  "excludeExternals": true
+}
