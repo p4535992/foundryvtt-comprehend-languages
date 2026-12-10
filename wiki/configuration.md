@@ -29,6 +29,8 @@ The source manifest retains its boolean `"socket": true`. The runtime convenienc
 
 The translation preferences are registered in `src/scripts/features/translation/settings.ts` and are read once per translation run by `readTranslationSettings()`. Every provider keeps its own prefix, and the keys of the previous releases are unchanged, so an existing world keeps its token and preferences after the upgrade.
 
+The module settings window (`src/scripts/applications/module-settings.ts`) shows one provider at a time: the pressed button writes the `provider` setting, and the panel below renders only the fields of that engine, mapped by `PROVIDER_FIELDS` and saved through `updateSetting()` when the operator leaves the field. The panel also links to the official documentation of that engine, mapped by `PROVIDER_DOCS` and labelled with the provider name, so the operator can read the quota rules of MyMemory, the list of Lingva instances, the LibreTranslate API reference, or the DeepL API documentation without leaving the window. The same window is reachable from the **Configure providers** button that `settings.ts` adds to the module category of Foundry's settings page, and from `api.openSettings()`.
+
 | Setting                 | Stored key                | Scope | Default                                                  | Effect                                                                               |
 | ----------------------- | ------------------------- | ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Translation Provider    | `provider`                | world | `mymemory`                                               | Engine of the translation, limited to `PROVIDER_IDS`.                                |
@@ -48,6 +50,8 @@ The translation preferences are registered in `src/scripts/features/translation/
 | DeepL Proxy URL         | `deepl-proxy-url`         | world | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                   |
 
 The target language keeps `DE` as its default, the default of the previous releases, because changing it would silently translate the worlds that never changed the setting. The client debug setting (`debug`) stays separate from these world settings.
+
+The provider tokens are world settings, so Foundry keeps them in clear text in the world data, and they travel with a world backup or export. A DeepL request also passes through the configured CORS proxy, which receives the token and the text. Use a dedicated key with a limited quota and rotate it when it may have been exposed.
 
 The provider engines live in `src/scripts/features/translation/providers/` and share the `TranslationProvider` contract: `id`, `supportsNativeHtml`, `maxChunkLength`, and `translate(request)`. `provider-factory.ts` builds the engine selected in the world. `translation-pipeline.ts` owns the flow: it protects the Foundry expressions, translates the markup through a provider with a native HTML mode or the text nodes through `foundry-sanitizer.ts`, splits long texts with `chunker.ts`, and restores the protected expressions. The DeepL endpoint, the request spacing, the exponential backoff, and the retry count are constants in `deepl-client.ts` and `translation-pipeline.ts`.
 

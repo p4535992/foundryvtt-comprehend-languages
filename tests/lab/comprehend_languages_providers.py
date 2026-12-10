@@ -14,7 +14,9 @@ the module writes back:
   placeholders and come back unchanged.
 - A paragraph longer than the request limit of MyMemory is split into several
   requests that never break a placeholder.
-- The module settings window lists the four providers and marks the active one.
+- The module settings window shows one provider at a time: the pressed button
+  selects the engine and the panel below shows only the settings of that engine,
+  with a link to its official documentation.
 
 Every setting is restored and every created document is deleted at the end.
 
@@ -49,6 +51,22 @@ PROVIDERS = [
     ("libretranslate", {"libretranslate-endpoint": "http://localhost:5000/translate"}, True),
     ("deepl", {"deepl-token": "smoke-test-token"}, True),
 ]
+
+# Settings the module window shows for each provider, in the order of the panel.
+PROVIDER_FIELDS = {
+    "mymemory": ["mymemory-email"],
+    "lingva": ["lingva-instances"],
+    "libretranslate": ["libretranslate-endpoint", "libretranslate-token"],
+    "deepl": ["deepl-token", "deepl-proxy-url", "formality"],
+}
+
+# Official documentation the panel of each provider links to.
+PROVIDER_DOCS = {
+    "mymemory": "https://mymemory.translated.net/doc/usagelimits.php",
+    "lingva": "https://github.com/thedaviddelta/lingva-translate#instances",
+    "libretranslate": "https://libretranslate.com/docs/",
+    "deepl": "https://developers.deepl.com/docs",
+}
 
 CREATE_JOURNAL = """async ({name, content}) => {
   const entry = await JournalEntry.create({name, pages: [{name: 'Page', type: 'text', text: {content, format: 1}}]});
@@ -261,39 +279,100 @@ def check_requests(requests, provider, native_html):
 
 
 
-def check_settings_window(page, provider):
-    """Check that the module settings window lists the providers."""
-    page.evaluate("() => game.modules.get('comprehend-languages').api.openSettings()")
-    page.wait_for_selector("#{} .module-settings__provider-list li".format(SETTINGS_ID), timeout=20000)
-    panel = page.evaluate("""id => {
-      const root = document.querySelector('#' + CSS.escape(id));
-      const items = [...root.querySelectorAll('.module-settings__provider-list li')];
-      const buttons = [...root.querySelectorAll('[data-action="selectProvider"]')];
+READ_PANEL = """id => {
+  const root = document.querySelector('#' + CSS.escape(id));
+  const panel = root.querySelector('.module-settings__provider-panel');
+  const fields = new Map();
+  for (const node of panel?.querySelectorAll('[data-setting]') ?? []) {
+    const key = node.dataset.setting;
+    if (!fields.has(key)) {
+      fields.set(key, {
+        key,
+        tags: [],
+        value: node.value ?? '',
+        labelled: Boolean(node.closest('.module-settings__field')?.querySelector('label, .module-settings__label')),
+        pressed: [],
+      });
+    }
+    const field = fields.get(key);
+    field.tags.push(node.tagName.toLowerCase());
+    if (node.getAttribute('aria-pressed') === 'true') field.pressed.push(node.dataset.value ?? null);
+  }
+  return {
+    buttons: [...root.querySelectorAll('[data-action="selectProvider"]')].map(button => ({
+      provider: button.dataset.provider ?? null,
+      label: button.textContent.trim(),
+      pressed: button.getAttribute('aria-pressed'),
+    })),
+    title: panel?.querySelector('h4')?.textContent?.trim() ?? null,
+    status: panel?.querySelector('.module-settings__provider-status')?.textContent?.trim() ?? null,
+    docs: (() => {
+      const link = panel?.querySelector('.module-settings__docs');
+      if (!link) return null;
       return {
-        count: items.length,
-        labels: items.map(item => item.querySelector('strong')?.textContent?.trim() ?? null),
-        statuses: items.map(item => item.querySelector('span')?.textContent?.trim() ?? null),
-        active: items.filter(item => item.classList.contains('is-active'))
-          .map(item => item.querySelector('strong')?.textContent?.trim() ?? null),
-        buttons: buttons.map(button => ({
-          provider: button.dataset.provider ?? null,
-          pressed: button.getAttribute('aria-pressed'),
-        })),
+        text: link.textContent.trim(),
+        href: link.getAttribute('href'),
+        target: link.getAttribute('target'),
+        rel: link.getAttribute('rel'),
+        label: link.getAttribute('aria-label'),
       };
-    }""", SETTINGS_ID)
-    expect(panel["count"] == 4, "The settings window lists {} providers".format(panel["count"]))
-    expect(len(panel["buttons"]) == 4, "The settings window has {} buttons".format(len(panel["buttons"])))
-    pressed = [button["provider"] for button in panel["buttons"] if button["pressed"] == "true"]
-    expect(pressed == [provider],
-           "The settings window marks {} instead of {}".format(pressed, provider))
-    expect(len(panel["active"]) == 1,
-           "The settings window marks {} providers".format(len(panel["active"])))
-    expect(all(panel["statuses"]), "A provider has no status: {}".format(panel["statuses"]))
+    })(),
+    fields: [...fields.values()],
+  };
+}"""
+
+WAIT_PROVIDER = """({id, provider}) => {
+  const root = document.querySelector('#' + CSS.escape(id));
+  const button = root?.querySelector('[data-action="selectProvider"][data-provider="' + provider + '"]');
+  return button?.getAttribute('aria-pressed') === 'true';
+}"""
+
+
+def check_settings_window(page, provider):
+    """Check that the window shows one provider at a time with its own settings."""
+    page.evaluate("() => game.modules.get('comprehend-languages').api.openSettings()")
+    page.wait_for_selector("#{} .module-settings__provider-panel [data-setting]".format(SETTINGS_ID), timeout=20000)
+    panels = {}
+    for candidate, expected in PROVIDER_FIELDS.items():
+        if candidate != provider:
+            page.click('#{} [data-action="selectProvider"][data-provider="{}"]'.format(SETTINGS_ID, candidate))
+            page.wait_for_function(WAIT_PROVIDER, arg={"id": SETTINGS_ID, "provider": candidate}, timeout=15000)
+        panel = page.evaluate(READ_PANEL, SETTINGS_ID)
+        expect(len(panel["buttons"]) == 4, "The settings window has {} buttons".format(len(panel["buttons"])))
+        pressed = [button["provider"] for button in panel["buttons"] if button["pressed"] == "true"]
+        expect(pressed == [candidate],
+               "The settings window marks {} instead of {}".format(pressed, candidate))
+        label = next(button["label"] for button in panel["buttons"] if button["provider"] == candidate)
+        expect(panel["title"] == label,
+               "The panel of {} is titled {}".format(candidate, panel["title"]))
+        expect(panel["status"], "The panel of {} has no status".format(candidate))
+        docs = panel["docs"]
+        expect(docs, "The panel of {} has no documentation link".format(candidate))
+        expect(docs["href"] == PROVIDER_DOCS[candidate],
+               "The panel of {} links to {}".format(candidate, docs["href"]))
+        expect(docs["target"] == "_blank" and "noopener" in (docs["rel"] or ""),
+               "The documentation link of {} opens in the current page: {}".format(candidate, docs))
+        expect(label in (docs["label"] or ""),
+               "The documentation link of {} is labelled {}".format(candidate, docs["label"]))
+        keys = [field["key"] for field in panel["fields"]]
+        expect(keys == expected,
+               "The panel of {} shows {} instead of {}".format(candidate, keys, expected))
+        expect(all(field["labelled"] for field in panel["fields"]),
+               "A field of {} has no label: {}".format(candidate, panel["fields"]))
+        panels[candidate] = panel
+    expect(panels["deepl"]["fields"][0]["tags"] == ["input"],
+           "The DeepL token is rendered as {}".format(panels["deepl"]["fields"][0]["tags"]))
+    expect(panels["deepl"]["fields"][2]["tags"] == ["button", "button"],
+           "The DeepL formality is rendered as {}".format(panels["deepl"]["fields"][2]["tags"]))
+    expect(panels["deepl"]["fields"][2]["pressed"] == ["prefer_more"],
+           "The DeepL formality marks {}".format(panels["deepl"]["fields"][2]["pressed"]))
+    expect(panels["libretranslate"]["fields"][0]["value"],
+           "The LibreTranslate endpoint is empty")
     page.evaluate("""async id => {
       const application = foundry.applications.instances.get(id);
       if (application?.rendered) await application.close();
     }""", SETTINGS_ID)
-    return panel
+    return panels
 
 
 def run(page, context):

@@ -35,6 +35,34 @@ function addIssueTrackerLink(_app: unknown, element: HTMLElement) {
   settings.append(row);
 }
 
+/**
+ * Add a button that opens the provider window at the top of this module's
+ * settings, so the provider panel is reachable without the console.
+ */
+function addProviderButton(_app: unknown, element: HTMLElement) {
+  const settings = element.querySelector(`.tab[data-tab="${MODULE_ID}"]`);
+  if (!settings || settings.querySelector(`[id="${MODULE_ID}-providers"]`)) return;
+
+  const icon = document.createElement("i");
+  icon.className = "fa-solid fa-gears";
+  icon.setAttribute("aria-hidden", "true");
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = `${MODULE_ID}-providers`;
+  button.dataset.tooltip = game.i18n.localize(translationKey("Application.Providers.ConfigureHint"));
+  button.append(icon, ` ${game.i18n.localize(translationKey("Application.Providers.Configure"))}`);
+  button.addEventListener("click", () => {
+    const api = game.modules.get(MODULE_ID)?.api as { openSettings?: () => Promise<unknown> } | undefined;
+    void api?.openSettings?.();
+  });
+
+  const row = document.createElement("div");
+  row.className = "form-group";
+  row.append(button);
+  settings.prepend(row);
+}
+
 export function registerSettings() {
   game.settings.register(MODULE_ID, SETTING_KEYS.debug, {
     name: translationKey("Settings.Debug.Name"),
@@ -46,6 +74,7 @@ export function registerSettings() {
     onChange: (debug) => configureLogging({ debug: Boolean(debug) }),
   });
   registerResetMenu();
+  Hooks.on("renderSettingsConfig", addProviderButton);
   Hooks.on("renderSettingsConfig", addIssueTrackerLink);
 }
 

@@ -25,6 +25,7 @@ The current module and package version is **14.0.0**. The manifest declares Foun
 - Translate the description of an item, using `system.description.value` or `system.description` depending on the game system.
 - Translate the current text selection with `Alt+T` into a read-only dialog. These translations are not persisted.
 - Choose the provider: MyMemory without an account, Lingva with a list of public instances, a LibreTranslate endpoint of your own, or DeepL with an API token.
+- Show the four providers in the module settings window, with the active one, the configuration each of them still needs, and a link to its official documentation.
 - Keep HTML formatting, document links, and inline rolls: `@UUID[...]`, `@Actor[...]`, and `[[/r 2d6]]` are protected before the request and restored afterwards.
 - Replace the original text in place, or create a translated copy named `<LANG>_<name>`.
 - Collect translated documents in their own folder, optionally translating the folder name too.
@@ -73,11 +74,40 @@ MyMemory works without any setup and is the default provider. The other provider
 | LibreTranslate | A server you can reach, for example `http://localhost:5000/translate`, in **LibreTranslate Endpoint**. Add **LibreTranslate Token** when the server requires an API key.                                            |
 | DeepL          | A DeepL API account. Create one at [DeepL](https://www.deepl.com/pro#developer), copy the "Authentication Key for DeepL API", and paste it into **DeepL Token**. The Free plan covers 500,000 characters per month. |
 
+The DeepL account page shows the key to copy and the plan of the account:
+
 ![DeepL token](wiki/img/deepl-token-copy.png)
 
-Enable the module in your world, open **Configure Settings → Module Settings**, and fill the settings of the provider you want to use. The module settings window lists the four providers, marks the active one, and shows whether its configuration is complete.
+![DeepL plans](wiki/img/deepl-account-creation.png)
 
-![Module settings](wiki/img/settings.png)
+Enable the module in your world and open **Configure Settings → Module Settings**. The **Comprehend Languages** category holds the provider selector, the languages, and the output options, and the **Configure providers** button at the top of the category opens the module window.
+
+### Choose the provider
+
+The module settings window shows one provider at a time. Press a provider to make it the active one for the world, and the panel below shows only the settings of that provider, with the hint of each field:
+
+![Provider list](wiki/img/settings-providers.png)
+
+The status line above the fields reports what the provider still needs, for example `No account required`, `2 instance(s) configured`, `Endpoint: http://localhost:5000/translate`, `Token missing`, or `Token configured`. DeepL shows its token masked, its proxy URL, and its formality:
+
+![DeepL selected](wiki/img/settings-providers-deepl.png)
+
+A field is saved as soon as you leave it. The provider buttons and the fields are GM-only, because the provider is a world setting. The window also shows the module version, the debug switch of the current client, and the issue tracker link.
+
+Each panel links to the official documentation of the provider it shows, so you can read the rules of the engine before filling its fields:
+
+| Provider       | Documentation                                                                    |
+| -------------- | -------------------------------------------------------------------------------- |
+| MyMemory       | [Usage limits](https://mymemory.translated.net/doc/usagelimits.php)              |
+| Lingva         | [Instances and API](https://github.com/thedaviddelta/lingva-translate#instances) |
+| LibreTranslate | [API reference](https://libretranslate.com/docs/)                                |
+| DeepL          | [API documentation](https://developers.deepl.com/docs)                           |
+
+### Where the settings live
+
+The fifteen settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options:
+
+![Module settings page](wiki/img/settings.png)
 
 The settings are stored per world and keep the keys of the previous releases, so an existing world keeps its token and preferences after the upgrade.
 
@@ -100,6 +130,37 @@ The settings are stored per world and keep the keys of the previous releases, so
 | DeepL Proxy URL         | `deepl-proxy-url`         | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                                                                     |
 
 The default target language stays `DE`, the default of the previous releases, so an existing world is not translated into another language after the upgrade.
+
+## The translation providers
+
+Every provider implements the same `TranslationProvider` contract, so the rest of the module does not depend on the engine. They differ in what they need, in what they receive, and in how much text they accept in one request.
+
+| Provider       | Needs                                 | Receives                               | Request limit    |
+| -------------- | ------------------------------------- | -------------------------------------- | ---------------- |
+| MyMemory       | Nothing, or an e-mail address         | Text only                              | 450 characters   |
+| Lingva         | A reachable public instance           | Text only                              | 1,000 characters |
+| LibreTranslate | Your endpoint, and its API key if any | The protected markup, in its HTML mode | 4,000 characters |
+| DeepL          | An API token and a CORS proxy         | The protected markup, in its HTML mode | 4,000 characters |
+
+A text longer than the limit is split on sentence and word boundaries, never inside a protected expression, and the pieces are translated one after the other with a short pause between the requests.
+
+### MyMemory
+
+The public endpoint `https://api.mymemory.translated.net/get` answers without an account. It receives the `q` text and a `langpair` of two-letter codes; when the source language is `auto`, the module sends `en`, because MyMemory does not detect the language. The optional **MyMemory E-mail** address travels as the `de` parameter and extends the free daily quota. A text longer than 450 characters is split, and the warning MyMemory returns when the daily quota is exhausted becomes a specific message instead of a broken translation.
+
+### Lingva
+
+Lingva is a front end for Google Translate. The module calls `/api/v1/<source>/<target>/<text>` on the first instance of **Lingva Instances** and moves to the next one when an instance does not answer within eight seconds, so a dead public instance does not stop the translation. Lingva detects the source language, so `auto` works as it is. One request carries up to 1,000 characters.
+
+### LibreTranslate
+
+LibreTranslate runs on your own server, which is the only provider that can work without leaving your network. The module posts JSON to the endpoint in **LibreTranslate Endpoint**, with `format: html` and the API key of **LibreTranslate Token** when the server requires one. It receives the protected markup, so the tags and their attributes go through the native HTML mode of the server. One request carries up to 4,000 characters.
+
+### DeepL
+
+DeepL needs an API token and, because of the [CORS proxy](#deepl-cors-proxy), a proxy that adds the missing header. The module sends the protected markup with `tag_handling=html`, the requested **Formality**, and the source and target language, and it retries a rate-limited request with an exponential backoff. An invalid token, an exhausted quota, and an exceeded rate limit each produce their own message. One request carries up to 4,000 characters.
+
+DeepL rewrites the sentences it receives, and it can move an inline tag: a `.secret` span can come back around a different part of the sentence. The hidden words stay hidden, but the markup is not byte-identical to the source. The other three providers translate the text nodes only, so they keep the markup exactly.
 
 ## Use the module
 
@@ -225,13 +286,14 @@ await api.openSettings();
 
 `npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with the provider you actually use before publishing.
 
-The scenario in `tests/lab/comprehend_languages.py` performs that runtime check in the local Foundry laboratory. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run:
+The scenarios in `tests/lab/` perform that runtime check in the local Foundry laboratory. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run:
 
 ```sh
 npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages_providers.py --enable
 ```
 
-It verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed endpoint when the world has no token. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results and the remaining gaps.
+The first scenario verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The second one stubs every provider and checks what each engine receives, the chunking, and the provider list of the settings window. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
 
 ## Documentation
 

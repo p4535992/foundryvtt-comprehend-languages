@@ -37,7 +37,7 @@ The player opened and closed the settings window, received the correct module st
 
 Repeat the [runtime smoke tests](runtime.md) and [adapter checks](socketlib-migration.md#runtime-validation) after changing the module. The runtime result above covers the named scenarios on build 14.371.
 
-The translation feature calls the provider selected in the world settings. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths and a stubbed endpoint for every provider; see the laboratory section below. Real accounts, their quotas, their rate limits, and their CORS behaviour remain unverified, so repeat the smoke test with the provider you actually use before relying on the verified compatibility.
+The translation feature calls the provider selected in the world settings. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths, a stubbed endpoint for every provider, and a live DeepL account; see the laboratory section below. The quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, so repeat the smoke test with the provider you actually use before relying on the verified compatibility.
 
 ## Local laboratory run on Foundry 14.371
 
@@ -66,9 +66,21 @@ Both runs passed with no browser exception.
 - LibreTranslate and DeepL received two requests with the protected markup and `format: html` and `tag_handling=html` respectively, and the same expressions came back unchanged;
 - `@UUID` and `[[` never left the browser: the providers received the `__FVTT_0__` and `__FVTT_1__` placeholders;
 - a paragraph longer than the MyMemory limit was split into three requests of 415 characters, below the 450-character limit;
-- the module settings window listed the four providers with their localized labels and state, and marked the active one with `aria-pressed="true"`.
+- the module settings window showed one provider at a time: the pressed button selected the engine, and the panel below listed only the settings of that engine (`mymemory-email`; `lingva-instances`; `libretranslate-endpoint` and `libretranslate-token`; `deepl-token`, `deepl-proxy-url`, and `formality`), each with its label, and the DeepL token as a masked field;
+- the documentation link of each panel pointed to the official page of that provider, opened in a new tab with `rel="noopener noreferrer"`, and named the provider in its accessible label.
 
 The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, and the GM-only visibility of the control was not checked with a player session.
+
+### Live DeepL run
+
+On 2026-12-10 a separate run used a real DeepL API free key. The scenario read it from the `DEEPL_KEY` environment variable, so the key never lived in a file:
+
+- the module sent two requests through the default proxy with `tag_handling=html`, `source_lang=EN`, `target_lang=IT`, and `formality=prefer_more`, and both answered `200`;
+- the page came back as `<p>Attacchi il <strong>goblin</strong> con @UUID[Actor.abc123]{Goblin} e tiri il dado [[/r 2d6+3 # danni]].</p><p><span class="secret">Nota</span> e <a class="content-link" data-uuid="Actor.def">link</a> <span class="secret">nascosti</span>.</p>`;
+- the translated copy of a journal was named `Nome in tempo reale di Comprehend Languages` with the page content `Riposatevi qui.`, and its three requests carried no `tag_handling` for the two names and `tag_handling=html` for the content;
+- the account counted 228 characters after the run, against a limit of 500,000.
+
+DeepL re-tags inline markup: in the second paragraph the closing `</span>` moved and the last word came back inside a new `span.secret`. The hidden words stayed hidden, but the markup is not byte-identical to the source, so a class boundary can shift when DeepL rewrites the sentence. MyMemory, Lingva, and LibreTranslate keep the markup exactly, because they translate the text nodes only.
 
 ## Maintaining the verification record
 

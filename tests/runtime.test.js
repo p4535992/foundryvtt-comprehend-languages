@@ -266,7 +266,7 @@ test("the public API reports the installed package version", (t) => {
 test("the settings application manages the real client debug setting", async (t) => {
   const previousGame = globalThis.game;
   const previousFoundry = globalThis.foundry;
-  let debug = false;
+  const stored = { debug: false };
   const writes = [];
   const renders = [];
   class ApplicationV2 {
@@ -291,11 +291,11 @@ test("the settings application manages the real client debug setting", async (t)
     settings: {
       get(namespace, key) {
         assert.equal(namespace, MODULE_ID);
-        return key === "debug" ? debug : undefined;
+        return stored[key];
       },
       async set(namespace, key, value) {
         writes.push({ namespace, key, value });
-        debug = value;
+        stored[key] = value;
         return value;
       },
     },
@@ -343,6 +343,68 @@ test("the settings application manages the real client debug setting", async (t)
   }
   assert.equal(refreshed.enabled, true);
   assert.equal(refreshed.labels.toggle, translationKey("Application.DisableDebug"));
+
+  assert.equal(context.activeProvider.id, "mymemory");
+  assert.equal(context.activeProvider.label, translationKey("Translation.Providers.MyMemory"));
+  assert.equal(context.activeProvider.status, translationKey("Application.Providers.NoKey"));
+  assert.deepEqual(
+    context.activeProvider.fields.map((field) => [field.key, field.type]),
+    [["mymemory-email", "text"]],
+  );
+  assert.equal(context.labels.providersSelect, translationKey("Application.Providers.Select"));
+  assert.equal(context.labels.providerDocs, translationKey("Application.Providers.Docs"));
+  assert.equal(context.activeProvider.docsUrl, "https://mymemory.translated.net/doc/usagelimits.php");
+  assert.equal(
+    context.activeProvider.docsLabel,
+    `${translationKey("Application.Providers.DocsLabel")} ${JSON.stringify({ provider: translationKey("Translation.Providers.MyMemory") })}`,
+  );
+
+  await application.selectProviderById("deepl");
+  const missing = await application._prepareContext({});
+  assert.deepEqual(
+    missing.activeProvider.fields.map((field) => field.key),
+    ["deepl-token", "deepl-proxy-url", "formality"],
+  );
+  assert.equal(missing.activeProvider.status, translationKey("Application.Providers.TokenMissing"));
+
+  stored["deepl-token"] = "secret";
+  stored.formality = "prefer_more";
+  const configured = await application._prepareContext({});
+  assert.equal(configured.activeProvider.id, "deepl");
+  assert.equal(configured.activeProvider.status, translationKey("Application.Providers.Ready"));
+  assert.deepEqual(
+    configured.providers.map((provider) => provider.active),
+    [false, false, false, true],
+  );
+  assert.equal(configured.activeProvider.fields[0].value, "secret");
+  assert.equal(configured.activeProvider.fields[0].type, "password");
+  assert.equal(configured.activeProvider.fields[1].value, "");
+  assert.equal(configured.activeProvider.fields[2].isChoice, true);
+  assert.deepEqual(
+    configured.activeProvider.fields[2].options.map((option) => [option.value, option.selected]),
+    [
+      ["prefer_more", true],
+      ["prefer_less", false],
+    ],
+  );
+
+  const docs = {};
+  for (const provider of ["mymemory", "lingva", "libretranslate", "deepl"]) {
+    await application.selectProviderById(provider);
+    docs[provider] = (await application._prepareContext({})).activeProvider.docsUrl;
+  }
+  assert.equal(new Set(Object.values(docs)).size, 4);
+  assert.ok(
+    Object.values(docs).every((url) => url.startsWith("https://")),
+    JSON.stringify(docs),
+  );
+  assert.equal(docs.deepl, "https://developers.deepl.com/docs");
+
+  await application.updateSetting("deepl-token", "rotated");
+  assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "deepl-token", value: "rotated" });
+  globalThis.game.user.isGM = false;
+  await application.updateSetting("deepl-token", "ignored");
+  assert.equal(writes.at(-1).value, "rotated");
 });
 
 test("the fallback preserves method context, arguments, return values, and an inherited method", (t) => {

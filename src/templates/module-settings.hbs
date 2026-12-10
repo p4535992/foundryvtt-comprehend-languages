@@ -28,17 +28,67 @@
         </div>
         {{/if}}
 
-        <ul class="module-settings__provider-list">
-            {{#each providers}}
-            <li class="module-settings__provider{{#if this.active}} is-active{{/if}}">
-                <strong>{{ this.label }}</strong>
-                <span>{{ this.status }}</span>
-                {{#if this.active}}
-                <span class="module-settings__badge">{{localize ../labels.active}}</span>
+        <div class="module-settings__provider-panel">
+            <div class="module-settings__provider-head">
+                <h4>{{ activeProvider.label }}</h4>
+                <a
+                    class="module-settings__docs"
+                    href="{{ activeProvider.docsUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="{{ activeProvider.docsLabel }}"
+                    data-tooltip="{{ activeProvider.docsLabel }}"
+                >
+                    <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                    {{localize labels.providerDocs}}
+                </a>
+            </div>
+            <p class="module-settings__provider-status">{{ activeProvider.status }}</p>
+
+            {{#if canSelectProvider}}
+            {{#each activeProvider.fields}}
+            <div class="module-settings__field">
+                {{#if this.isChoice}}
+                <span class="module-settings__label" id="comprehend-languages-{{ this.key }}-label">
+                    {{localize this.label}}
+                </span>
+                <div
+                    class="module-settings__choices"
+                    role="group"
+                    aria-labelledby="comprehend-languages-{{ this.key }}-label"
+                >
+                    {{#each this.options}}
+                    <button
+                        type="button"
+                        data-action="selectChoice"
+                        data-setting="{{ ../key }}"
+                        data-value="{{ this.value }}"
+                        aria-pressed="{{ this.selected }}"
+                    >
+                        {{localize this.label}}
+                    </button>
+                    {{/each}}
+                </div>
+                {{else}}
+                <label for="comprehend-languages-{{ this.key }}">{{localize this.label}}</label>
+                <input
+                    id="comprehend-languages-{{ this.key }}"
+                    type="{{ this.type }}"
+                    data-setting="{{ this.key }}"
+                    value="{{ this.value }}"
+                    autocomplete="off"
+                    spellcheck="false"
+                />
                 {{/if}}
-            </li>
+                <p class="module-settings__hint">{{localize this.hint}}</p>
+            </div>
             {{/each}}
-        </ul>
+            {{else}}
+            <p class="module-settings__hint">{{localize labels.providerReadOnly}}</p>
+            {{/if}}
+
+            <p class="module-settings__hint">{{localize labels.providerSettingsHint}}</p>
+        </div>
     </section>
 
     <div class="module-settings__setting">

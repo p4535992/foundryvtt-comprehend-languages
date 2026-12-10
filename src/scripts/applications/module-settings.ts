@@ -45,19 +45,95 @@ function providerStatus(provider: ProviderId, settings: TranslationSettings) {
   return game.i18n.localize(translationKey("Application.Providers.NoKey"));
 }
 
+/** Input rendered for one provider setting. */
+interface ProviderFieldDefinition {
+  /** Stored setting key. */
+  key: string;
+  /** Segment of the `Translation.Settings` label group. */
+  name: string;
+  /** Input type, or `select` for a fixed list of choices. */
+  type: "text" | "password" | "select";
+  /** Choices of a `select` field, as value to label key. */
+  choices?: Record<string, string>;
+}
+
+/**
+ * Settings that configure each provider. The language and output options stay in
+ * Foundry's settings page, so the window shows one provider at a time with only
+ * the fields that belong to it.
+ */
+const PROVIDER_FIELDS: Record<ProviderId, readonly ProviderFieldDefinition[]> = {
+  mymemory: [{ key: TRANSLATION_SETTING_KEYS.myMemoryEmail, name: "MyMemoryEmail", type: "text" }],
+  lingva: [{ key: TRANSLATION_SETTING_KEYS.lingvaInstances, name: "LingvaInstances", type: "text" }],
+  libretranslate: [
+    { key: TRANSLATION_SETTING_KEYS.libreTranslateEndpoint, name: "LibreTranslateEndpoint", type: "text" },
+    { key: TRANSLATION_SETTING_KEYS.libreTranslateToken, name: "LibreTranslateToken", type: "password" },
+  ],
+  deepl: [
+    { key: TRANSLATION_SETTING_KEYS.deepLToken, name: "DeepLToken", type: "password" },
+    { key: TRANSLATION_SETTING_KEYS.deepLProxyUrl, name: "DeepLProxyUrl", type: "text" },
+    {
+      key: TRANSLATION_SETTING_KEYS.formality,
+      name: "Formality",
+      type: "select",
+      choices: {
+        prefer_more: translationKey("Translation.Settings.Formality.More"),
+        prefer_less: translationKey("Translation.Settings.Formality.Less"),
+      },
+    },
+  ],
+};
+
+/**
+ * Official documentation of each provider. The panel links to the page that
+ * explains the settings of the selected engine, so the operator does not have
+ * to search for it.
+ */
+const PROVIDER_DOCS: Record<ProviderId, string> = {
+  mymemory: "https://mymemory.translated.net/doc/usagelimits.php",
+  lingva: "https://github.com/thedaviddelta/lingva-translate#instances",
+  libretranslate: "https://libretranslate.com/docs/",
+  deepl: "https://developers.deepl.com/docs",
+};
+
+/**
+ * Describe the editable settings of one provider.
+ * @param provider Provider to describe.
+ */
+function providerFields(provider: ProviderId) {
+  return PROVIDER_FIELDS[provider].map((field) => {
+    const value = String(game.settings.get(MODULE_ID, field.key) ?? "");
+    return {
+      key: field.key,
+      type: field.type,
+      isChoice: field.type === "select",
+      label: translationKey(`Translation.Settings.${field.name}.Name`),
+      hint: translationKey(`Translation.Settings.${field.name}.Hint`),
+      value,
+      options: Object.entries(field.choices ?? {}).map(([option, label]) => ({
+        value: option,
+        label,
+        selected: option === value,
+      })),
+    };
+  });
+}
+
 /** Render and update the per-client debug setting and the world provider. */
 export class ModuleSettingsApplication extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-settings`,
     classes: [MODULE_ID],
     tag: "section",
-    position: { width: 460, height: "auto" as const },
+    position: { width: 520, height: "auto" as const },
     window: { title: MODULE_TITLE, icon: "fa-solid fa-gears", resizable: false },
     actions: {
       /** Toggle the debug preference for this client. */
       toggleDebug: ModuleSettingsApplication.toggleDebug,
       /** Make the provider of the pressed button the active one. */
       selectProvider: ModuleSettingsApplication.selectProvider,
+      /** Store the choice of the pressed button. */
+      selectChoice: ModuleSettingsApplication.selectChoice,
     },
   };
 
@@ -70,6 +146,7 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
     const context = await super._prepareContext(options);
     const enabled = getDebugEnabled();
     const settings = readTranslationSettings();
+    const providerLabel = game.i18n.localize(providerLabelKey(settings.provider));
     return {
       ...context,
       moduleTitle: MODULE_TITLE,
@@ -82,10 +159,17 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
       providers: PROVIDER_IDS.map((provider) => ({
         id: provider,
         label: game.i18n.localize(providerLabelKey(provider)),
-        status: providerStatus(provider, settings),
         active: provider === settings.provider,
         requiresToken: providerRequiresToken(provider),
       })),
+      activeProvider: {
+        id: settings.provider,
+        label: providerLabel,
+        status: providerStatus(settings.provider, settings),
+        docsUrl: PROVIDER_DOCS[settings.provider],
+        docsLabel: game.i18n.format(translationKey("Application.Providers.DocsLabel"), { provider: providerLabel }),
+        fields: providerFields(settings.provider),
+      },
       labels: {
         title: translationKey("Application.Title"),
         description: translationKey("Application.Description"),
@@ -96,7 +180,10 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
         note: translationKey("Application.Note"),
         providersTitle: translationKey("Application.Providers.Title"),
         providersHint: translationKey("Application.Providers.Hint"),
-        active: translationKey("Application.Providers.Active"),
+        providersSelect: translationKey("Application.Providers.Select"),
+        providerReadOnly: translationKey("Application.Providers.ReadOnly"),
+        providerDocs: translationKey("Application.Providers.Docs"),
+        providerSettingsHint: translationKey("Application.Providers.SettingsHint"),
       },
     };
   }
@@ -118,6 +205,42 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
     } catch (error) {
       reportError("Updating the translation provider", error);
     }
+  }
+
+  /** Store the chosen value of a fixed list and refresh the window. */
+  static async selectChoice(this: ModuleSettingsApplication, event: PointerEvent, target: HTMLElement) {
+    event.preventDefault();
+    const key = target.dataset.setting;
+    const value = target.dataset.value;
+    if (!key || value === undefined) return;
+    await this.updateSetting(key, value);
+  }
+
+  /** Write the value of one provider field and refresh the window. */
+  async updateSetting(key: string, value: string) {
+    if (!game.user?.isGM) return;
+    try {
+      await game.settings.set(MODULE_ID, key, value);
+      await this.render({ force: false });
+    } catch (error) {
+      reportError("Updating a translation setting", error);
+    }
+  }
+
+  /** Store the field the operator has just left. */
+  onFieldChange = async (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    const key = target.dataset.setting;
+    if (!key) return;
+    await this.updateSetting(key, target.value);
+  };
+
+  /** Listen for the edits of the provider fields of the rendered window. */
+  protected async _onRender(context: object, options: ApplicationRenderOptions) {
+    await super._onRender(context, options);
+    this.element?.removeEventListener("change", this.onFieldChange);
+    this.element?.addEventListener("change", this.onFieldChange);
   }
 
   /** Toggle debug logging and refresh the settings window. */

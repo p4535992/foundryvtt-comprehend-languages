@@ -25,14 +25,19 @@
       "Note": "Saved for this client.",
       "Providers": {
         "Title": "Translation providers",
-        "Hint": "The provider is a world setting. Pick the engine to use and configure it in the module settings.",
+        "Hint": "The provider is a world setting. Pick the engine to use, then fill the settings of that provider below.",
         "Select": "Active provider",
-        "Active": "Active",
         "Ready": "Token configured",
         "TokenMissing": "Token missing",
         "NoKey": "No account required",
         "Instances": "{count} instance(s) configured",
-        "Endpoint": "Endpoint: {endpoint}"
+        "Endpoint": "Endpoint: {endpoint}",
+        "Configure": "Configure providers",
+        "ConfigureHint": "Choose the engine to use and fill only the settings of that provider.",
+        "ReadOnly": "Only a Gamemaster can change the settings of the provider.",
+        "Docs": "Documentation",
+        "DocsLabel": "Open the {provider} documentation",
+        "SettingsHint": "The language and output options stay in Foundry's settings page. A field is saved when you leave it."
       }
     },
     "Warnings": {
