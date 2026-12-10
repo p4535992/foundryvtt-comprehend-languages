@@ -37,27 +37,38 @@ The player opened and closed the settings window, received the correct module st
 
 Repeat the [runtime smoke tests](runtime.md) and [adapter checks](socketlib-migration.md#runtime-validation) after changing the module. The runtime result above covers the named scenarios on build 14.371.
 
-The translation feature calls the DeepL API. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths and a stubbed DeepL endpoint; see the laboratory section below. A real DeepL account, its quota, and its rate limits remain unverified, so repeat the smoke test with a valid token before relying on the verified compatibility.
+The translation feature calls the provider selected in the world settings. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths and a stubbed endpoint for every provider; see the laboratory section below. Real accounts, their quotas, their rate limits, and their CORS behaviour remain unverified, so repeat the smoke test with the provider you actually use before relying on the verified compatibility.
 
 ## Local laboratory run on Foundry 14.371
 
-On 2026-12-10 the production build was installed from `dist/comprehend-languages` into the private laboratory `foundryvtt-module-server-private` and loaded in the D&D 5e world `lab-dnd5e` (Foundry 14.371, dnd5e 6.1.2) with a Gamemaster session. The scenario `tests/lab/comprehend_languages.py` runs with the laboratory runner:
+On 2026-12-10 the production build was installed from `dist/comprehend-languages` into the private laboratory `foundryvtt-module-server-private` and loaded in the D&D 5e world `lab-dnd5e` (Foundry 14.371, dnd5e 6.1.2) with a Gamemaster session. Two scenarios run with the laboratory runner:
 
 ```sh
 npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages_providers.py --enable
 ```
 
-The run passed with no browser exception. It verified:
+Both runs passed with no browser exception.
+
+`comprehend_languages.py` verified:
 
 - the API readiness and the installed version;
-- the seven world settings with their scope, type, default value, and localized label and hint;
+- the fifteen world settings with their scope, type, default value, and localized label and hint;
 - the `Alt+T` keybinding and the localized `Translate` label;
 - the translate control on journal entry and item sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
-- the DeepL token dialog opened by the control when no token is stored;
+- the DeepL token dialog opened by the control when the DeepL provider has no token;
 - the "nothing to translate" notice for a page that contains only `<p></p>` and for an item without a description, without creating a copy;
-- the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, and the four requests with `target_lang`, `source_lang`, `tag_handling=html`, `formality`, and the `DeepL-Auth-Key` header.
+- the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, and four requests, two of them with `tag_handling=html` for the content and two plain-text requests for the names, all with `target_lang`, `source_lang`, `formality`, and the `DeepL-Auth-Key` header.
 
-The run left the world unchanged: the temporary journals and items were deleted and the stored token was restored. The DeepL endpoint was simulated, so a real account, its quota, and its rate limits remain unverified, and the GM-only visibility of the control was not checked with a player session.
+`comprehend_languages_providers.py` stubbed every provider endpoint and verified, on a page that mixes `<strong>`, `.secret`, a `content-link` with `data-uuid`, `@UUID[Actor.abc123]{Goblin}`, and `[[/r 2d6+3 # danni]]`:
+
+- MyMemory and Lingva received seven plain-text requests with no tag and no attribute, and the result kept the markup, the classes, the `data-uuid`, the document link, and the inline roll, with the spaces around the inline tag intact;
+- LibreTranslate and DeepL received two requests with the protected markup and `format: html` and `tag_handling=html` respectively, and the same expressions came back unchanged;
+- `@UUID` and `[[` never left the browser: the providers received the `__FVTT_0__` and `__FVTT_1__` placeholders;
+- a paragraph longer than the MyMemory limit was split into three requests of 415 characters, below the 450-character limit;
+- the module settings window listed the four providers with their localized labels and state, and marked the active one with `aria-pressed="true"`.
+
+The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, and the GM-only visibility of the control was not checked with a player session.
 
 ## Maintaining the verification record
 

@@ -22,7 +22,18 @@
       "Disabled": "Disabled",
       "EnableDebug": "Enable debug logging",
       "DisableDebug": "Disable debug logging",
-      "Note": "Saved for this client."
+      "Note": "Saved for this client.",
+      "Providers": {
+        "Title": "Translation providers",
+        "Hint": "The provider is a world setting. Pick the engine to use and configure it in the module settings.",
+        "Select": "Active provider",
+        "Active": "Active",
+        "Ready": "Token configured",
+        "TokenMissing": "Token missing",
+        "NoKey": "No account required",
+        "Instances": "{count} instance(s) configured",
+        "Endpoint": "Endpoint: {endpoint}"
+      }
     },
     "Warnings": {
       "LibWrapperFallback": "This module is using its basic libWrapper fallback. Enable the libWrapper module to improve compatibility with other modules."
@@ -39,6 +50,38 @@
         "Hint": "Translate the currently selected piece of text and show the result in a dialog."
       },
       "Settings": {
+        "Provider": {
+          "Name": "Translation Provider",
+          "Hint": "Engine used to translate the documents. MyMemory needs no account, Lingva uses public instances, LibreTranslate needs its endpoint, and DeepL needs its token."
+        },
+        "SourceLanguage": {
+          "Name": "Source Language",
+          "Hint": "The language the documents are written in, or automatic detection where the provider supports it."
+        },
+        "PreserveHtml": {
+          "Name": "Preserve HTML",
+          "Hint": "Keep the formatting, the document links, and the inline rolls of the original text. When disabled, the translated text replaces the whole content as plain text."
+        },
+        "MyMemoryEmail": {
+          "Name": "MyMemory E-mail",
+          "Hint": "Optional address sent to MyMemory to extend its free daily quota."
+        },
+        "LingvaInstances": {
+          "Name": "Lingva Instances",
+          "Hint": "Comma-separated base URLs of the Lingva instances, tried in order until one answers."
+        },
+        "LibreTranslateEndpoint": {
+          "Name": "LibreTranslate Endpoint",
+          "Hint": "Full URL of the LibreTranslate /translate endpoint, for example a server on the local network."
+        },
+        "LibreTranslateToken": {
+          "Name": "LibreTranslate Token",
+          "Hint": "Optional API key of the LibreTranslate server."
+        },
+        "DeepLProxyUrl": {
+          "Name": "DeepL Proxy URL",
+          "Hint": "Optional CORS proxy prefix for DeepL. Leave it empty to use the proxy of this module."
+        },
         "DeepLToken": {
           "Name": "DeepL Token",
           "Hint": "Insert your DeepL API authentication key here."
@@ -70,7 +113,14 @@
           "Hint": "Translate the names of journals, journal pages, and items, and omit the language prefix."
         }
       },
+      "Providers": {
+        "MyMemory": "MyMemory (no account)",
+        "Lingva": "Lingva (public instances)",
+        "LibreTranslate": "LibreTranslate (own endpoint)",
+        "DeepL": "DeepL (API token)"
+      },
       "Languages": {
+        "Auto": "Detect automatically",
         "BG": "Bulgarian",
         "CS": "Czech",
         "DA": "Danish",
@@ -116,9 +166,11 @@
         }
       },
       "Errors": {
-        "TooManyRequests": "The DeepL API received too many requests. Wait a moment and try again.",
+        "TooManyRequests": "The translation service received too many requests. Wait a moment and try again.",
         "QuotaExceeded": "You have exceeded your monthly DeepL API quota. You will be able to continue translating next month. For more information, check your account on the DeepL website.",
-        "InvalidToken": "Your token is invalid. Please check your DeepL Token.",
+        "DailyLimit": "The free daily quota of the translation service is exhausted. Try again tomorrow or select another provider.",
+        "InvalidToken": "Your token is invalid. Please check the token of the selected translation provider.",
+        "ProviderUnavailable": "The translation service is not reachable. Check the endpoint or the instances of the selected provider and try again.",
         "Unknown": "The translation failed for an unknown reason. See the browser console for details."
       }
     }

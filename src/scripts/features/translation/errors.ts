@@ -1,19 +1,19 @@
 /**
- * Errors raised by the DeepL translation client.
+ * Errors raised by the translation clients.
  * @module
  */
 
-/** Base class for every failure reported by the translation client. */
+/** Base class for every failure reported by a translation client. */
 export class TranslationError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "TranslationError";
   }
 }
 
-/** The DeepL API asked the caller to slow down. */
+/** The translation service asked the caller to slow down. */
 export class TooManyRequestsError extends TranslationError {
-  constructor(message = "Too many requests to the DeepL API.") {
+  constructor(message = "Too many requests to the translation service.") {
     super(message);
     this.name = "TooManyRequestsError";
   }
@@ -29,10 +29,26 @@ export class QuotaExceededError extends TranslationError {
   }
 }
 
-/** The configured DeepL authentication key was rejected. */
+/** The configured authentication key was rejected. */
 export class InvalidTokenError extends TranslationError {
-  constructor(message = "Your token is invalid. Please check your DeepL Token.") {
+  constructor(message = "Your token is invalid. Please check the token of the selected translation provider.") {
     super(message);
     this.name = "InvalidTokenError";
+  }
+}
+
+/** The provider could not be reached, or every configured instance failed. */
+export class ProviderUnavailableError extends TranslationError {
+  constructor(provider: string, options?: ErrorOptions) {
+    super(`The ${provider} translation service is not reachable.`, options);
+    this.name = "ProviderUnavailableError";
+  }
+}
+
+/** The free daily quota of the provider has been exhausted. */
+export class DailyLimitError extends TranslationError {
+  constructor(message = "The daily quota of the translation service is exhausted.") {
+    super(message);
+    this.name = "DailyLimitError";
   }
 }

@@ -3,7 +3,7 @@
  * @module
  */
 
-import { translateText } from "./deepl-client.ts";
+import { translatePlainText } from "./translation-pipeline.ts";
 import type { TranslationSettings } from "./settings.ts";
 
 /**
@@ -16,10 +16,7 @@ export async function determineNewName(
   documentToTranslate: JournalEntry | JournalEntryPage | Item,
   settings: TranslationSettings,
 ): Promise<string> {
-  const { token, targetLanguage, translateDocumentNames } = settings;
-  if (translateDocumentNames && token) {
-    return translateText(documentToTranslate.name, token, targetLanguage);
-  }
+  if (settings.translateDocumentNames) return translatePlainText(documentToTranslate.name, settings);
   if (documentToTranslate instanceof JournalEntryPage) return documentToTranslate.name;
-  return `${targetLanguage}_${documentToTranslate.name}`;
+  return `${settings.targetLanguage}_${documentToTranslate.name}`;
 }

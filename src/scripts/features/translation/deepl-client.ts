@@ -1,5 +1,5 @@
 /**
- * Call the DeepL translation API through the CORS proxy and split long HTML.
+ * Call the DeepL translation API through a CORS proxy.
  * @module
  */
 
@@ -12,104 +12,57 @@ import { delay } from "./timing.ts";
  * The request carries the API key, the source text, and the response.
  */
 export const DEEPL_PROXY_URL = "https://deepl-api-proxy.stbaf.de/v2/translate?";
-
-/** Pause between two DeepL requests, in milliseconds. */
-export const REQUEST_SPACING_MS = 500;
 /** First backoff delay used after a rate-limit response, in milliseconds. */
 export const RETRY_BASE_MS = 100;
 /** Number of retries allowed for a rate-limited request. */
 export const MAX_RETRIES = 5;
-
-/** Document link types that moved to the `@UUID[...]` syntax. */
-const LEGACY_LINK_TYPES = [
-  "Scene",
-  "Actor",
-  "Item",
-  "JournalEntry",
-  "RollTable",
-  "Cards",
-  "Folder",
-  "Playlist",
-  "Compendium",
-] as const;
 
 /** Response body returned by the DeepL translate endpoint. */
 interface DeepLTranslation {
   translations: { text: string }[];
 }
 
-/** Rewrite the legacy document link syntax into the `@UUID` form DeepL keeps intact. */
-export function convertLegacyLinks(text: string) {
-  let converted = text;
-  for (const type of LEGACY_LINK_TYPES) converted = converted.replaceAll(`@${type}[`, `@UUID[${type}.`);
-  return converted;
+/** Optional parameters of a DeepL request. */
+export interface DeepLRequestOptions {
+  /** Source language code, or `auto` to let DeepL detect it. */
+  sourceLang?: string;
+  /** Requested formality. */
+  formality?: Formality;
+  /** Whether the text is an HTML fragment. */
+  isHtml?: boolean;
+  /** Proxy prefix used instead of {@link DEEPL_PROXY_URL}. */
+  proxyUrl?: string;
 }
 
 /**
- * Split an HTML string into its tags and the text between them.
- * @param inputHtml HTML fragment to split.
+ * Build the request URL from the configured proxy and the query parameters.
+ * @param proxyUrl Configured proxy prefix, empty for the default proxy.
+ * @param query Parameters of the request.
  */
-export function splitHtml(inputHtml: string): string[] {
-  const tagPositions: number[] = [];
-  [...inputHtml].forEach((character, index) => {
-    if (character === "<" || character === ">") tagPositions.push(index);
-  });
-
-  const openings: number[] = [];
-  const closings: number[] = [];
-  tagPositions.forEach((position, index) => {
-    if (index % 2 === 0) openings.push(position);
-    else closings.push(position);
-  });
-
-  const output: string[] = [];
-  openings.forEach((start, index) => {
-    const end = closings[index];
-    const nextStart = openings[index + 1];
-    output.push(inputHtml.slice(start, end + 1));
-    const hasGap = !Number.isNaN(nextStart) && nextStart - end >= 2;
-    if (hasGap) output.push(inputHtml.slice(end + 1, nextStart));
-  });
-  return output;
+function requestUrl(proxyUrl: string, query: URLSearchParams) {
+  const endpoint = proxyUrl.trim() || DEEPL_PROXY_URL;
+  return `${endpoint}${endpoint.includes("?") ? "" : "?"}${query}`;
 }
 
 /**
- * Split an HTML string after every closing paragraph, keeping the delimiter.
- * @param inputHtml HTML fragment to split.
- */
-export function splitAtParagraphs(inputHtml: string): string[] {
-  return inputHtml
-    .split("</p>")
-    .filter((element) => element.length > 0)
-    .map((element) => (element.startsWith("<p") ? `${element}</p>` : element));
-}
-
-/** Report whether an HTML fragment carries text besides its tags. */
-export function hasTranslatableText(inputHtml: string) {
-  return inputHtml.replace(/<[^>]*>/g, "").trim().length > 0;
-}
-
-/**
- * Translate one HTML fragment and map the DeepL failures to typed errors.
- * @param text HTML fragment to translate.
+ * Send one DeepL request and map its failures to typed errors.
+ * @param text Text or HTML fragment to translate.
  * @param token DeepL authentication key.
  * @param targetLanguage DeepL target language code.
- * @param formality Requested formality.
+ * @param options Source language, formality, format, and proxy.
  */
-export async function translateText(
+async function requestDeepL(
   text: string,
   token: string,
   targetLanguage: string,
-  formality: Formality = DEFAULT_FORMALITY,
+  { sourceLang = "EN", formality = DEFAULT_FORMALITY, isHtml = true, proxyUrl = "" }: DeepLRequestOptions,
 ): Promise<string> {
-  const query = new URLSearchParams({
-    text: convertLegacyLinks(text),
-    target_lang: targetLanguage,
-    source_lang: "EN",
-    tag_handling: "html",
-    formality,
-  });
-  const response = await fetch(`${DEEPL_PROXY_URL}${query}`, {
+  const query = new URLSearchParams({ text, target_lang: targetLanguage });
+  if (sourceLang && sourceLang.toLowerCase() !== "auto") query.set("source_lang", sourceLang.toUpperCase());
+  if (isHtml) query.set("tag_handling", "html");
+  query.set("formality", formality);
+
+  const response = await fetch(requestUrl(proxyUrl, query), {
     method: "GET",
     headers: { Authorization: `DeepL-Auth-Key ${token}` },
   });
@@ -126,45 +79,27 @@ export async function translateText(
   throw new TranslationError("Unknown Error");
 }
 
-async function translateWithRetry(
+/**
+ * Translate one fragment with DeepL, retrying a rate-limited request.
+ * @param text Text or HTML fragment to translate.
+ * @param token DeepL authentication key.
+ * @param targetLanguage DeepL target language code.
+ * @param options Source language, formality, format, and proxy.
+ */
+export async function translateText(
   text: string,
   token: string,
   targetLanguage: string,
-  formality: Formality,
+  options: DeepLRequestOptions = {},
 ): Promise<string> {
   let wait = RETRY_BASE_MS;
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await translateText(text, token, targetLanguage, formality);
+      return await requestDeepL(text, token, targetLanguage, options);
     } catch (error) {
       if (!(error instanceof TooManyRequestsError) || attempt >= MAX_RETRIES) throw error;
       await delay(wait);
       wait *= 2;
     }
   }
-}
-
-/**
- * Translate a long HTML document one paragraph at a time to stay inside the
- * DeepL request limits. Fragments without text are kept as they are.
- * @param longHtml HTML document to translate.
- * @param token DeepL authentication key.
- * @param targetLanguage DeepL target language code.
- * @param formality Requested formality.
- */
-export async function translateHtml(
-  longHtml: string,
-  token: string,
-  targetLanguage: string,
-  formality: Formality = DEFAULT_FORMALITY,
-): Promise<string> {
-  const parts = splitAtParagraphs(longHtml);
-  const translated: string[] = [];
-  for (const [index, part] of parts.entries()) {
-    translated.push(
-      hasTranslatableText(part) ? await translateWithRetry(part, token, targetLanguage, formality) : part,
-    );
-    if (index < parts.length - 1) await delay(REQUEST_SPACING_MS);
-  }
-  return translated.join("");
 }

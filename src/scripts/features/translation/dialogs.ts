@@ -5,7 +5,13 @@
 
 import type { DialogV2Configuration } from "@client/applications/api/_module.mjs";
 import { MODULE_ID, translationKey } from "../../constants.ts";
-import { InvalidTokenError, QuotaExceededError, TooManyRequestsError } from "./errors.ts";
+import {
+  DailyLimitError,
+  InvalidTokenError,
+  ProviderUnavailableError,
+  QuotaExceededError,
+  TooManyRequestsError,
+} from "./errors.ts";
 
 /** Open a dialog. The Foundry API is resolved lazily so the module can be imported before Foundry boots. */
 function openDialog(configuration: DeepPartial<DialogV2Configuration>) {
@@ -25,7 +31,11 @@ function closeButton() {
 export function describeTranslationError(error: unknown) {
   if (error instanceof QuotaExceededError)
     return game.i18n.localize(translationKey("Translation.Errors.QuotaExceeded"));
+  if (error instanceof DailyLimitError) return game.i18n.localize(translationKey("Translation.Errors.DailyLimit"));
   if (error instanceof InvalidTokenError) return game.i18n.localize(translationKey("Translation.Errors.InvalidToken"));
+  if (error instanceof ProviderUnavailableError) {
+    return game.i18n.localize(translationKey("Translation.Errors.ProviderUnavailable"));
+  }
   if (error instanceof TooManyRequestsError) {
     return game.i18n.localize(translationKey("Translation.Errors.TooManyRequests"));
   }

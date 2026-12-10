@@ -5,9 +5,10 @@
 
 import { translationKey } from "../../constants.ts";
 import { logger } from "../../logger.ts";
-import { translateHtml } from "./deepl-client.ts";
 import { describeTranslationError, showErrorDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { providerRequiresToken } from "./providers/provider.ts";
 import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
+import { translateHtml } from "./translation-pipeline.ts";
 
 /**
  * Tell the user that a document carries no text to translate.
@@ -25,13 +26,14 @@ export function notifyNothingToTranslate(documentName: string) {
  * @param settings Preferences of the current translation run.
  */
 export function translateWithSettings(text: string, settings: TranslationSettings) {
-  return translateHtml(text, settings.token, settings.targetLanguage, settings.formality);
+  return translateHtml(text, settings);
 }
 
 /**
  * Run a translation action with the stored preferences.
- * A missing DeepL token opens the configuration dialog instead of running the
- * action, and a failure is reported once instead of escaping to the caller.
+ * A missing token of the selected provider opens the configuration dialog
+ * instead of running the action, and a failure is reported once instead of
+ * escaping to the caller.
  * @param failureMessage Console message used when the action fails.
  * @param action Work to run with the stored preferences.
  */
@@ -40,7 +42,7 @@ export async function runTranslation(
   action: (settings: TranslationSettings) => Promise<void>,
 ): Promise<void> {
   const settings = readTranslationSettings();
-  if (!settings.token) {
+  if (providerRequiresToken(settings.provider) && !settings.deepLToken) {
     showTokenMissingDialog();
     return;
   }

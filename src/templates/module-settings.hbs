@@ -9,6 +9,38 @@
 
     <p class="module-settings__description">{{localize labels.description}}</p>
 
+    <section class="module-settings__providers">
+        <h3>{{localize labels.providersTitle}}</h3>
+        <p>{{localize labels.providersHint}}</p>
+
+        {{#if canSelectProvider}}
+        <div class="module-settings__provider-select" role="group" aria-label="{{localize labels.providersSelect}}">
+            {{#each providers}}
+            <button
+                type="button"
+                data-action="selectProvider"
+                data-provider="{{ this.id }}"
+                aria-pressed="{{ this.active }}"
+            >
+                {{ this.label }}
+            </button>
+            {{/each}}
+        </div>
+        {{/if}}
+
+        <ul class="module-settings__provider-list">
+            {{#each providers}}
+            <li class="module-settings__provider{{#if this.active}} is-active{{/if}}">
+                <strong>{{ this.label }}</strong>
+                <span>{{ this.status }}</span>
+                {{#if this.active}}
+                <span class="module-settings__badge">{{localize ../labels.active}}</span>
+                {{/if}}
+            </li>
+            {{/each}}
+        </ul>
+    </section>
+
     <div class="module-settings__setting">
         <span>{{localize labels.setting}}</span>
         <strong>{{localize labels.status}}</strong>

@@ -1,7 +1,7 @@
 {
   "id": "comprehend-languages",
   "title": "Comprehend Languages",
-  "description": "Comprehend Languages leverages the DeepL API to automatically translate Foundry Journal Entries and item descriptions from English into a language of your choice. A new document is created with the translated text.",
+  "description": "Comprehend Languages translates Foundry journal entries and item descriptions with DeepL, LibreTranslate, Lingva, or MyMemory, keeping the HTML, the document links, and the inline rolls intact. A new document is created with the translated text.",
   "version": "14.0.0",
   "compatibility": {
     "minimum": "12",

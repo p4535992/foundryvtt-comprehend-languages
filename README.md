@@ -11,9 +11,9 @@
 
 ## Summary
 
-Comprehend Languages translates Foundry VTT journal entries and item descriptions with the [DeepL API](https://www.deepl.com/pro#developer). A GM opens a journal entry or an item, uses the translate control in the sheet header, and the module writes the translation in place or into a new document named `<LANG>_<original name>`.
+Comprehend Languages translates Foundry VTT journal entries and item descriptions with a translation provider of your choice: [MyMemory](https://mymemory.translated.net/), [Lingva](https://github.com/thedaviddelta/lingva-translate), [LibreTranslate](https://libretranslate.com/), or the [DeepL API](https://www.deepl.com/pro#developer). A GM opens a journal entry or an item, uses the translate control in the sheet header, and the module writes the translation in place or into a new document named `<LANG>_<original name>`.
 
-The module was created with [PDF to Foundry](https://gitlab.com/fryguy1013/pdftofoundry) in mind: it turns imported English adventure text into the GM's language while keeping the HTML formatting of the source.
+The module was created with [PDF to Foundry](https://gitlab.com/fryguy1013/pdftofoundry) in mind: it turns imported English adventure text into the GM's language while keeping the HTML formatting of the source, the document links, and the inline rolls.
 
 The current module and package version is **14.0.0**. The manifest declares Foundry VTT compatibility from v12 to v14, verified on v14. See [verification](wiki/verification.md) for the automated checks.
 
@@ -24,21 +24,22 @@ The current module and package version is **14.0.0**. The manifest declares Foun
 - Translate a journal entry, including all its pages, from the sheet header. The control is visible to the GM only.
 - Translate the description of an item, using `system.description.value` or `system.description` depending on the game system.
 - Translate the current text selection with `Alt+T` into a read-only dialog. These translations are not persisted.
-- Keep HTML formatting, and convert legacy `@Actor[...]`-style links to the `@UUID[...]` syntax.
+- Choose the provider: MyMemory without an account, Lingva with a list of public instances, a LibreTranslate endpoint of your own, or DeepL with an API token.
+- Keep HTML formatting, document links, and inline rolls: `@UUID[...]`, `@Actor[...]`, and `[[/r 2d6]]` are protected before the request and restored afterwards.
 - Replace the original text in place, or create a translated copy named `<LANG>_<name>`.
 - Collect translated documents in their own folder, optionally translating the folder name too.
-- Choose the DeepL target language and the formality of the translation.
-- Report an exceeded monthly quota, an invalid token, and rate limiting with their own messages.
+- Choose the source and target language, the provider settings, and the formality of the DeepL translation.
+- Report an exceeded quota, an exhausted daily limit, an invalid token, an unreachable provider, and rate limiting with their own messages.
 - Expose a module API at `game.modules.get("comprehend-languages").api`, with readiness, status, and settings-window access.
 
 ## Requirements
 
-| Requirement       | Version/source                                                | Why it is needed                   |
-| ----------------- | ------------------------------------------------------------- | ---------------------------------- |
-| Foundry VTT       | v12 to v14, verified on v14                                   | Runtime                            |
-| DeepL API account | Free or Pro, [DeepL API](https://www.deepl.com/pro#developer) | Translations                       |
-| Node.js           | 24.14.1 or later, per `.nvmrc` and `engines`                  | Development and release tools only |
-| npm               | 11.9.0 with the committed `package-lock.json`                 | Reproducible installs              |
+| Requirement        | Version/source                                | Why it is needed                   |
+| ------------------ | --------------------------------------------- | ---------------------------------- |
+| Foundry VTT        | v12 to v14, verified on v14                   | Runtime                            |
+| Translation source | MyMemory, Lingva, LibreTranslate, or DeepL    | Translations                       |
+| Node.js            | 24.14.1 or later, per `.nvmrc` and `engines`  | Development and release tools only |
+| npm                | 11.9.0 with the committed `package-lock.json` | Reproducible installs              |
 
 Foundry runs the generated `module.js`. Node, TypeScript, Vite, Sass, and the linting tools are development dependencies.
 
@@ -61,30 +62,44 @@ The maintained fork publishes the same assets from `https://github.com/STBaf/fvt
 
 The module ships an optional [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) integration for features that need to wrap Foundry core methods. Installing libWrapper is optional, and the translation feature does not require it.
 
-## Configure DeepL
+## Configure a translation provider
 
-A bit of setup work is required before the module functions.
+MyMemory works without any setup and is the default provider. The other providers need a little configuration.
 
-1. Create a DeepL API Free account at [DeepL](https://www.deepl.com/pro#developer). The Free plan covers 500,000 characters per month, which is more than a typical adventure needs. A credit card is required during registration and is not charged unless the account is upgraded to Pro.
-2. Open the DeepL account settings and copy the "Authentication Key for DeepL API".
+| Provider       | Setup                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MyMemory       | Nothing. Add an address in **MyMemory E-mail** to extend the free daily quota.                                                                                                                                      |
+| Lingva         | Nothing, as long as a public instance answers. List the base URLs in **Lingva Instances**, separated by commas, to control the fallback order.                                                                      |
+| LibreTranslate | A server you can reach, for example `http://localhost:5000/translate`, in **LibreTranslate Endpoint**. Add **LibreTranslate Token** when the server requires an API key.                                            |
+| DeepL          | A DeepL API account. Create one at [DeepL](https://www.deepl.com/pro#developer), copy the "Authentication Key for DeepL API", and paste it into **DeepL Token**. The Free plan covers 500,000 characters per month. |
 
 ![DeepL token](wiki/img/deepl-token-copy.png)
 
-3. Enable the module in your world, open **Configure Settings → Module Settings**, and paste the key into **DeepL Token**. The same page holds the translation preferences.
+Enable the module in your world, open **Configure Settings → Module Settings**, and fill the settings of the provider you want to use. The module settings window lists the four providers, marks the active one, and shows whether its configuration is complete.
 
 ![Module settings](wiki/img/settings.png)
 
 The settings are stored per world and keep the keys of the previous releases, so an existing world keeps its token and preferences after the upgrade.
 
-| Setting                | Stored key               | Default       | Effect                                                                               |
-| ---------------------- | ------------------------ | ------------- | ------------------------------------------------------------------------------------ |
-| DeepL Token            | `deepl-token`            | empty         | Authentication key of the DeepL API account.                                         |
-| Target Language        | `target-language`        | `DE`          | DeepL target language of the translation.                                            |
-| Formality              | `formality`              | `prefer_more` | Formal or informal register, where the target language supports it.                  |
-| Translate In Place     | `in-place`               | off           | Replace the original text instead of creating a translated document.                 |
-| Separate Folder        | `separate-folder`        | off           | Store translated documents in their own folder.                                      |
-| Translate Folder Name  | `translate-folder-name`  | off           | Translate the name of the new folder instead of prefixing it.                        |
-| Translate Journal Name | `translate-journal-name` | off           | Translate the names of journals, journal pages, and items instead of prefixing them. |
+| Setting                 | Stored key                | Default                                                  | Effect                                                                                                                                 |
+| ----------------------- | ------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Translation Provider    | `provider`                | `mymemory`                                               | Engine of the translation: `mymemory`, `lingva`, `libretranslate`, or `deepl`.                                                         |
+| Source Language         | `source-language`         | `en`                                                     | Language of the original text, or `auto` where the provider detects it.                                                                |
+| Target Language         | `target-language`         | `DE`                                                     | Language of the translation, limited to the codes in `TARGET_LANGUAGE_CODES`.                                                          |
+| Preserve HTML           | `preserve-html`           | on                                                       | Keep the formatting, the document links, and the inline rolls. When off, the translated text replaces the whole content as plain text. |
+| Formality               | `formality`               | `prefer_more`                                            | DeepL register, where the target language supports it.                                                                                 |
+| Translate In Place      | `in-place`                | off                                                      | Replace the original text instead of creating a translated document.                                                                   |
+| Separate Folder         | `separate-folder`         | off                                                      | Store translated documents in their own folder.                                                                                        |
+| Translate Folder Name   | `translate-folder-name`   | off                                                      | Translate the name of the new folder instead of prefixing it.                                                                          |
+| Translate Journal Name  | `translate-journal-name`  | off                                                      | Translate the names of journals, journal pages, and items instead of prefixing them.                                                   |
+| MyMemory E-mail         | `mymemory-email`          | empty                                                    | Address sent to MyMemory to extend its free daily quota.                                                                               |
+| Lingva Instances        | `lingva-instances`        | `https://lingva.ml,https://translate.plausibility.cloud` | Base URLs tried in order until one answers.                                                                                            |
+| LibreTranslate Endpoint | `libretranslate-endpoint` | `http://localhost:5000/translate`                        | Full URL of the `/translate` endpoint.                                                                                                 |
+| LibreTranslate Token    | `libretranslate-token`    | empty                                                    | API key of the LibreTranslate server, when it requires one.                                                                            |
+| DeepL Token             | `deepl-token`             | empty                                                    | Authentication key of the DeepL API account.                                                                                           |
+| DeepL Proxy URL         | `deepl-proxy-url`         | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                                                                     |
+
+The default target language stays `DE`, the default of the previous releases, so an existing world is not translated into another language after the upgrade.
 
 ## Use the module
 
@@ -98,7 +113,16 @@ The module keeps the HTML formatting of the source text. Depending on the settin
 - with **Translate Journal Name** enabled, the copy and its journal pages use the translated names instead;
 - with **Separate Folder** enabled, the copy is stored in a folder named after the original folder, and the folder is created when it does not exist yet.
 
-Journal pages are translated one at a time, with a short pause between them to stay inside the DeepL rate limits. Pages without text are copied unchanged, and a journal without any text reports that there is nothing to translate instead of creating an empty copy.
+Journal pages are translated one at a time, with a short pause between the requests to stay inside the rate limits of the provider. Pages without text are copied unchanged, and a journal without any text reports that there is nothing to translate instead of creating an empty copy.
+
+### What the translation keeps
+
+Before a request, every Foundry expression is replaced by a neutral placeholder and restored afterwards, so a translator cannot rewrite it:
+
+- document links such as `@UUID[Compendium.dnd5e.monsters.Actor.xyz]{Goblin}`, `@Compendium[...]{...}`, and the legacy `@Actor[...]`/`@Item[...]` forms, including their identifiers;
+- inline rolls and chat commands such as `[[/r 2d6+3 # danni]]` and `[[1d20]]`.
+
+With **Preserve HTML** enabled, MyMemory and Lingva receive only the text nodes of the content: the tags, the Foundry classes (`secret`, `content-link`, `inline-roll`), and the `data-*` attributes are never sent. The text inside `script`, `style`, `code`, `pre`, `.inline-roll`, and `[data-formula]` elements is skipped, and the spaces around an inline tag are kept, because the Foundry editor relies on them. LibreTranslate and DeepL receive the protected markup with their native HTML mode. A paragraph longer than the request limit of the provider is translated through its text nodes, so cutting it cannot break a tag.
 
 ### Hotkey translation of selected text
 
@@ -106,9 +130,9 @@ Select any text in a journal entry, an item description, or the chat, then press
 
 ## DeepL CORS proxy
 
-Because of DeepL's CORS policy, browsers block the translation responses. The module routes its requests through the proxy `https://deepl-api-proxy.stbaf.de/v2/translate?`, which adds the missing CORS header.
+Because of DeepL's CORS policy, browsers block the translation responses. The module routes its DeepL requests through the proxy `https://deepl-api-proxy.stbaf.de/v2/translate?`, which adds the missing CORS header.
 
-Your API key, the text you request to be translated, and the response pass through that proxy. The proxy address is not configurable at the moment, so do not use this module if you do not trust that service.
+Your API key, the text you request to be translated, and the response pass through that proxy. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module. The other providers do not use it: MyMemory, Lingva, and a LibreTranslate server answer with the CORS headers the browser needs, and a LibreTranslate server on the local network does not need them at all.
 
 ## Development commands
 
@@ -159,14 +183,19 @@ src/
     hooks/                    init, setup, and ready registration
     applications/             ModuleSettingsApplication
     features/translation/
-      settings.ts             DeepL settings registration and access
-      deepl-client.ts         DeepL requests, HTML splitting, and retries
+      settings.ts             Provider settings registration and access
+      translation-pipeline.ts Provider-agnostic translation of HTML and text
+      translation-run.ts      Token check and failure policy of the actions
+      html-text.ts            Plain text, paragraphs, and escaping of HTML
+      foundry-sanitizer.ts    Foundry placeholders and text-node translation
+      chunker.ts              Split of a long text into provider requests
+      providers/              MyMemory, Lingva, LibreTranslate, and DeepL engines
+      deepl-client.ts         DeepL requests, retries, and typed failures
       errors.ts               Typed translation failures
       dialogs.ts              Result, confirmation, and failure dialogs
       naming.ts               Name of a translated document
       folders.ts              Folder of a translated document
       timing.ts               Shared delay between requests and pages
-      translation-run.ts      Token check and failure policy of the actions
       journal-translator.ts   Journal entry translation
       item-translator.ts      Item description translation
       selection-translator.ts Selected text translation
@@ -192,9 +221,9 @@ await api.openSettings();
 
 ## Testing and quality
 
-`npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling and HTML splitting, and the translation error mapping.
+`npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling, the four provider engines, the Foundry placeholders, the chunker, the translation pipeline, and the translation error mapping.
 
-`npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with a valid DeepL token before publishing.
+`npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with the provider you actually use before publishing.
 
 The scenario in `tests/lab/comprehend_languages.py` performs that runtime check in the local Foundry laboratory. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run:
 
@@ -202,7 +231,7 @@ The scenario in `tests/lab/comprehend_languages.py` performs that runtime check 
 npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
 ```
 
-It verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results and the remaining gaps.
+It verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed endpoint when the world has no token. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results and the remaining gaps.
 
 ## Documentation
 

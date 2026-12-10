@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  convertLegacyLinks,
-  hasTranslatableText,
-  splitAtParagraphs,
-  splitHtml,
-  translateHtml,
-  translateText,
-} from "../src/scripts/features/translation/deepl-client.ts";
+import { DEEPL_PROXY_URL, translateText } from "../src/scripts/features/translation/deepl-client.ts";
 import {
   InvalidTokenError,
   QuotaExceededError,
   TooManyRequestsError,
   TranslationError,
 } from "../src/scripts/features/translation/errors.ts";
+import {
+  escapeHtml,
+  hasTranslatableText,
+  htmlToPlainText,
+  splitAtParagraphs,
+  splitHtml,
+} from "../src/scripts/features/translation/html-text.ts";
 
 function stubFetch(t, implementation) {
   const original = globalThis.fetch;
@@ -58,9 +58,14 @@ test("splits text at </p> tag with dangling text", () => {
   ]);
 });
 
-test("rewrites legacy document links into the UUID syntax", () => {
-  const converted = convertLegacyLinks("@Actor[abc]{Name} @JournalEntry[def] @Compendium[pack.item]");
-  assert.equal(converted, "@UUID[Actor.abc]{Name} @UUID[JournalEntry.def] @UUID[Compendium.pack.item]");
+test("reduces an HTML fragment to its plain text", () => {
+  assert.equal(htmlToPlainText("<p>Hello <strong>world</strong></p><p>Second</p>"), "Hello world\nSecond");
+  assert.equal(htmlToPlainText("<p>a<br>b</p>"), "a\nb");
+  assert.equal(htmlToPlainText("<p>&amp; &lt;tag&gt; &quot;q&quot;</p>"), '& <tag> "q"');
+});
+
+test("escapes the markup characters of a plain text", () => {
+  assert.equal(escapeHtml('<a href="x">&</a>'), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");
 });
 
 test("returns the translated text for a successful response", async (t) => {
@@ -81,15 +86,38 @@ test("returns the translated text for a successful response", async (t) => {
   assert.equal(query.get("formality"), "prefer_more");
 });
 
-test("sends the requested formality", async (t) => {
+test("sends the requested formality, source language, and format", async (t) => {
   let request;
   stubFetch(t, async (url) => {
     request = String(url);
     return jsonResponse({ translations: [{ text: "Test" }] });
   });
 
-  await translateText("Hello", "token", "IT", "prefer_less");
-  assert.equal(new URL(request).searchParams.get("formality"), "prefer_less");
+  await translateText("Hello", "token", "IT", { formality: "prefer_less", sourceLang: "de" });
+  const query = new URL(request).searchParams;
+  assert.equal(query.get("formality"), "prefer_less");
+  assert.equal(query.get("source_lang"), "DE");
+  assert.equal(query.get("tag_handling"), "html");
+
+  await translateText("Hello", "token", "IT", { isHtml: false, sourceLang: "auto" });
+  const plain = new URL(request).searchParams;
+  assert.equal(plain.get("source_lang"), null);
+  assert.equal(plain.get("tag_handling"), null);
+});
+
+test("routes the request through the configured proxy", async (t) => {
+  let request;
+  stubFetch(t, async (url) => {
+    request = String(url);
+    return jsonResponse({ translations: [{ text: "Test" }] });
+  });
+
+  await translateText("Hello", "token", "IT", { proxyUrl: "https://proxy.example/v2/translate" });
+  assert.match(request, /^https:\/\/proxy\.example\/v2\/translate\?text=Hello/u);
+});
+
+test("keeps the default proxy of the module", () => {
+  assert.equal(DEEPL_PROXY_URL, "https://deepl-api-proxy.stbaf.de/v2/translate?");
 });
 
 test("returns an error when the monthly API quota is exceeded", async (t) => {
@@ -118,9 +146,14 @@ test("returns an unauthorized error for 403", async (t) => {
   });
 });
 
-test("reports a rate-limited response as a typed error", async (t) => {
-  stubFetch(t, async () => new Response("", { status: 429 }));
+test("reports a rate-limited response as a typed error after the retries", async (t) => {
+  let calls = 0;
+  stubFetch(t, async () => {
+    calls += 1;
+    return new Response("", { status: 429 });
+  });
   await assert.rejects(translateText(" ", "token", "DE"), (error) => error instanceof TooManyRequestsError);
+  assert.equal(calls, 6);
 });
 
 test("reports an unknown status as a translation error", async (t) => {
@@ -137,26 +170,16 @@ test("rejects a response without a translation", async (t) => {
   await assert.rejects(translateText(" ", "token", "DE"), /did not contain a translation/u);
 });
 
-test("translates a long HTML document one paragraph at a time", async (t) => {
-  const texts = [];
-  stubFetch(t, async (url) => {
-    texts.push(new URL(String(url)).searchParams.get("text"));
-    return jsonResponse({ translations: [{ text: `<p>t${texts.length}</p>` }] });
+test("retries a rate-limited request before failing", async (t) => {
+  let calls = 0;
+  stubFetch(t, async () => {
+    calls += 1;
+    if (calls === 1) return new Response("", { status: 429 });
+    return jsonResponse({ translations: [{ text: "ok" }] });
   });
 
-  assert.equal(await translateHtml("<p>A</p><p>B</p>", "token", "DE"), "<p>t1</p><p>t2</p>");
-  assert.deepEqual(texts, ["<p>A</p>", "<p>B</p>"]);
-});
-
-test("keeps fragments without text and does not request them", async (t) => {
-  const texts = [];
-  stubFetch(t, async (url) => {
-    texts.push(new URL(String(url)).searchParams.get("text"));
-    return jsonResponse({ translations: [{ text: "<p>t</p>" }] });
-  });
-
-  assert.equal(await translateHtml("<p></p><p>B</p>", "token", "DE"), "<p></p><p>t</p>");
-  assert.deepEqual(texts, ["<p>B</p>"]);
+  assert.equal(await translateText("x", "token", "DE"), "ok");
+  assert.equal(calls, 2);
 });
 
 test("reports whether an HTML fragment carries text", () => {
@@ -166,16 +189,4 @@ test("reports whether an HTML fragment carries text", () => {
   assert.equal(hasTranslatableText("<p></p>"), false);
   assert.equal(hasTranslatableText("<p> </p><br>"), false);
   assert.equal(hasTranslatableText(""), false);
-});
-
-test("retries a rate-limited paragraph before failing", async (t) => {
-  let calls = 0;
-  stubFetch(t, async () => {
-    calls += 1;
-    if (calls === 1) return new Response("", { status: 429 });
-    return jsonResponse({ translations: [{ text: "ok" }] });
-  });
-
-  assert.equal(await translateHtml("<p>x</p>", "token", "DE"), "ok");
-  assert.equal(calls, 2);
 });

@@ -9,7 +9,8 @@ sheet, so the scenario opens that menu and presses the "Translate" entry. It
 then runs one in-place and one copy translation and deletes the translated
 documents: with a stored DeepL token it calls the real service, without a token
 it stubs the DeepL endpoint in the page so the module pipeline is still
-exercised.
+exercised. Only DeepL requires a token, so the dialog checks select that
+provider and the world provider is restored afterwards.
 
 Run it from the laboratory root with the module prepared:
 
@@ -17,6 +18,7 @@ Run it from the laboratory root with the module prepared:
         --scenario <path>/tests/lab/comprehend_languages.py --enable
 """
 
+import json
 import time
 
 MODULE = "comprehend-languages"
@@ -30,20 +32,27 @@ NOTHING = "Nothing to translate"
 SOURCE_TEXT = "<p>The dragon guards the treasure.</p>"
 
 EXPECTED_SETTINGS = {
-    "deepl-token": ("world", "", "String"),
+    "provider": ("world", "mymemory", "String"),
+    "source-language": ("world", "en", "String"),
     "target-language": ("world", "DE", "String"),
+    "preserve-html": ("world", True, "Boolean"),
     "formality": ("world", "prefer_more", "String"),
     "in-place": ("world", False, "Boolean"),
     "separate-folder": ("world", False, "Boolean"),
     "translate-folder-name": ("world", False, "Boolean"),
     "translate-journal-name": ("world", False, "Boolean"),
+    "mymemory-email": ("world", "", "String"),
+    "lingva-instances": ("world", "https://lingva.ml,https://translate.plausibility.cloud", "String"),
+    "libretranslate-endpoint": ("world", "http://localhost:5000/translate", "String"),
+    "libretranslate-token": ("world", "", "String"),
+    "deepl-token": ("world", "", "String"),
+    "deepl-proxy-url": ("world", "", "String"),
 }
 
 CONTRACT = """() => {
   const module = game.modules.get('comprehend-languages');
   const settings = {};
-  for (const key of ['deepl-token', 'target-language', 'formality', 'in-place', 'separate-folder',
-                     'translate-folder-name', 'translate-journal-name']) {
+  for (const key of %s) {
     const registered = game.settings.settings.get(`comprehend-languages.${key}`);
     settings[key] = registered ? {
       scope: registered.scope,
@@ -72,7 +81,7 @@ CONTRACT = """() => {
       nothing: game.i18n.localize('comprehend-languages.Translation.Notifications.NothingToTranslate'),
     },
   };
-}"""
+}""" % json.dumps(list(EXPECTED_SETTINGS))
 
 CREATE_JOURNAL = """async ({name, content}) => {
   const entry = await JournalEntry.create({name, pages: [{name: 'Page', type: 'text', text: {content, format: 1}}]});
@@ -395,44 +404,56 @@ def run(page, context):
     contract = check_contract(page, context)
     target_language = contract["settings"]["target-language"]["value"]
     token = contract["settings"]["deepl-token"]["value"]
+    previous_provider = contract["settings"]["provider"]["value"]
     journals = []
     items = []
     sheets = []
     result = {"contract": contract, "targetLanguage": target_language, "tokenConfigured": bool(token)}
 
     try:
-        source = open_sheet(page, CREATE_JOURNAL,
-                            {"name": "Comprehend Languages smoke", "content": SOURCE_TEXT})
-        journals.append(source["id"])
-        sheets.append(source["appId"])
-        result["journalControl"] = check_token_dialog(page, source["appId"], "journal entry")
+        # Only DeepL requires a token, so the dialog checks run with that provider.
+        write_setting(page, "provider", "deepl")
+        write_setting(page, "deepl-token", "")
+        try:
+            source = open_sheet(page, CREATE_JOURNAL,
+                                {"name": "Comprehend Languages smoke", "content": SOURCE_TEXT})
+            journals.append(source["id"])
+            sheets.append(source["appId"])
+            result["journalControl"] = check_token_dialog(page, source["appId"], "journal entry")
 
-        empty = open_sheet(page, CREATE_JOURNAL,
-                           {"name": "Comprehend Languages empty", "content": "<p></p>"})
-        journals.append(empty["id"])
-        before_journals = page.evaluate("() => game.journal.size")
-        result["journalWithoutText"] = check_nothing_to_translate(page, empty["appId"], "journal entry")
-        expect(page.evaluate("() => game.journal.size") == before_journals,
-               "The journal without text created a copy")
-        close_sheet(page, empty["appId"])
+            empty = open_sheet(page, CREATE_JOURNAL,
+                               {"name": "Comprehend Languages empty", "content": "<p></p>"})
+            journals.append(empty["id"])
+            before_journals = page.evaluate("() => game.journal.size")
+            result["journalWithoutText"] = check_nothing_to_translate(page, empty["appId"], "journal entry")
+            expect(page.evaluate("() => game.journal.size") == before_journals,
+                   "The journal without text created a copy")
+            close_sheet(page, empty["appId"])
 
-        item = open_sheet(page, CREATE_ITEM,
-                          {"name": "Comprehend Languages item", "description": "<p>A rusty sword.</p>"})
-        items.append(item["id"])
-        result["itemControl"] = check_token_dialog(page, item["appId"], "item")
-        close_sheet(page, item["appId"])
+            item = open_sheet(page, CREATE_ITEM,
+                              {"name": "Comprehend Languages item", "description": "<p>A rusty sword.</p>"})
+            items.append(item["id"])
+            result["itemControl"] = check_token_dialog(page, item["appId"], "item")
+            close_sheet(page, item["appId"])
 
-        blank = open_sheet(page, CREATE_ITEM, {"name": "Comprehend Languages blank item", "description": ""})
-        items.append(blank["id"])
-        result["itemWithoutDescription"] = check_nothing_to_translate(page, blank["appId"], "item")
-        close_sheet(page, blank["appId"])
+            blank = open_sheet(page, CREATE_ITEM, {"name": "Comprehend Languages blank item", "description": ""})
+            items.append(blank["id"])
+            result["itemWithoutDescription"] = check_nothing_to_translate(page, blank["appId"], "item")
+            close_sheet(page, blank["appId"])
+        finally:
+            write_setting(page, "provider", previous_provider)
 
         if token:
-            result["inPlace"] = translate_in_place(page, source)
-            result["copy"] = translate_copy(page, source, target_language)
-            journals.append(result["copy"]["id"])
+            write_setting(page, "provider", "deepl")
+            try:
+                result["inPlace"] = translate_in_place(page, source)
+                result["copy"] = translate_copy(page, source, target_language)
+                journals.append(result["copy"]["id"])
+            finally:
+                write_setting(page, "provider", previous_provider)
         else:
             page.evaluate(STUB_DEEPL)
+            write_setting(page, "provider", "deepl")
             write_setting(page, "deepl-token", "smoke-test-token")
             try:
                 result["stubbedInPlace"] = translate_in_place(page, source)
@@ -440,11 +461,15 @@ def run(page, context):
                 journals.append(result["stubbedCopy"]["id"])
                 requests = page.evaluate(READ_REQUESTS)
                 expect(len(requests) == 4, "The stub received {} requests: {}".format(len(requests), requests))
+                html_requests = [request for request in requests if request["tags"] == "html"]
+                expect(len(html_requests) == 2,
+                       "The stub received {} HTML requests: {}".format(len(html_requests), requests))
                 for request in requests:
                     expect(request["target"] == target_language,
                            "The request targets {}".format(request["target"]))
                     expect(request["source"] == "EN", "The request sources {}".format(request["source"]))
-                    expect(request["tags"] == "html", "The request handles {}".format(request["tags"]))
+                    expect(request["tags"] in ("html", None),
+                           "The request handles {}".format(request["tags"]))
                     expect(request["formality"] == "prefer_more",
                            "The request asks for {}".format(request["formality"]))
                     expect(request["authorization"] == "DeepL-Auth-Key smoke-test-token",
@@ -453,6 +478,7 @@ def run(page, context):
                 result["translation"] = "stubbed DeepL endpoint: the world has no real token"
             finally:
                 write_setting(page, "deepl-token", "")
+                write_setting(page, "provider", previous_provider)
                 page.evaluate(RESTORE_DEEPL)
     finally:
         for app_id in sheets:

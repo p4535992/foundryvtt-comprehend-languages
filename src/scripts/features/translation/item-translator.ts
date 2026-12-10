@@ -4,7 +4,7 @@
  */
 
 import { logger } from "../../logger.ts";
-import { hasTranslatableText } from "./deepl-client.ts";
+import { hasTranslatableText } from "./html-text.ts";
 import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
 import type { TranslationSettings } from "./settings.ts";

@@ -3,7 +3,7 @@
  * @module
  */
 
-import { translateText } from "./deepl-client.ts";
+import { translatePlainText } from "./translation-pipeline.ts";
 import type { TranslationSettings } from "./settings.ts";
 
 /**
@@ -21,11 +21,9 @@ export async function determineFolder(
   if (!settings.separateFolder) return parent;
   if (!parent) return null;
 
-  const { token, targetLanguage, translateFolderName } = settings;
-  const name =
-    translateFolderName && token
-      ? await translateText(parent.name, token, targetLanguage)
-      : `${targetLanguage}_${parent.name}`;
+  const name = settings.translateFolderName
+    ? await translatePlainText(parent.name, settings)
+    : `${settings.targetLanguage}_${parent.name}`;
   const folderType = parent.type;
 
   const existing = game.folders.find((folder) => folder.name === name && folder.type === folderType);

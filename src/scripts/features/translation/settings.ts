@@ -1,28 +1,53 @@
 /**
- * Register and read the DeepL translation preferences.
+ * Register and read the translation preferences of every provider.
  * @module
  */
 
 import { MODULE_ID, translationKey } from "../../constants.ts";
+import { LIBRETRANSLATE_DEFAULT_ENDPOINT } from "./providers/libretranslate-provider.ts";
+import { LINGVA_DEFAULT_INSTANCES } from "./providers/lingva-provider.ts";
+import { isProviderId, PROVIDER_IDS, providerLabelKey, type ProviderId } from "./providers/provider.ts";
 
 /**
- * Stored setting keys. They keep the identifiers of the previous releases so an
- * existing world keeps its DeepL token and preferences after the upgrade.
+ * Stored setting keys. Each provider keeps its own prefix, and the keys of the
+ * previous releases are unchanged, so an existing world keeps its token and
+ * preferences after the upgrade.
  */
 export const TRANSLATION_SETTING_KEYS = Object.freeze({
-  deepLToken: "deepl-token",
+  provider: "provider",
+  sourceLanguage: "source-language",
   targetLanguage: "target-language",
+  preserveHtml: "preserve-html",
   formality: "formality",
   inPlace: "in-place",
   separateFolder: "separate-folder",
   translateFolderName: "translate-folder-name",
   translateDocumentNames: "translate-journal-name",
+  myMemoryEmail: "mymemory-email",
+  lingvaInstances: "lingva-instances",
+  libreTranslateEndpoint: "libretranslate-endpoint",
+  libreTranslateToken: "libretranslate-token",
+  deepLToken: "deepl-token",
+  deepLProxyUrl: "deepl-proxy-url",
 });
 
-/** DeepL target language used when the setting has no stored value. */
+/** Provider used when the setting has no stored value. */
+export const DEFAULT_PROVIDER: ProviderId = "mymemory";
+/** Source language used when the setting has no stored value. */
+export const DEFAULT_SOURCE_LANGUAGE = "en";
+/**
+ * Target language used when the setting has no stored value. It stays `DE`, the
+ * default of the previous releases, so an existing world is not translated into
+ * another language after the upgrade.
+ */
 export const DEFAULT_TARGET_LANGUAGE = "DE";
 /** DeepL formality used when the setting has no stored value. */
 export const DEFAULT_FORMALITY = "prefer_more";
+/** Lingva instances used when the setting has no stored value. */
+export const DEFAULT_LINGVA_INSTANCES = LINGVA_DEFAULT_INSTANCES.join(",");
+/** LibreTranslate endpoint used when the setting has no stored value. */
+export const DEFAULT_LIBRETRANSLATE_ENDPOINT = LIBRETRANSLATE_DEFAULT_ENDPOINT;
+
 /** DeepL target languages supported by the module. */
 export const TARGET_LANGUAGE_CODES = Object.freeze([
   "BG",
@@ -54,15 +79,23 @@ export const TARGET_LANGUAGE_CODES = Object.freeze([
 /** Formality values accepted by the DeepL API. */
 export type Formality = typeof DEFAULT_FORMALITY | "prefer_less";
 
-/** DeepL translation preferences read from the current client. */
+/** Translation preferences read from the current client. */
 export interface TranslationSettings {
-  token: string;
+  provider: ProviderId;
+  sourceLanguage: string;
   targetLanguage: string;
+  preserveHtml: boolean;
   formality: Formality;
   inPlace: boolean;
   separateFolder: boolean;
   translateFolderName: boolean;
   translateDocumentNames: boolean;
+  myMemoryEmail: string;
+  lingvaInstances: string[];
+  libreTranslateEndpoint: string;
+  libreTranslateToken: string;
+  deepLToken: string;
+  deepLProxyUrl: string;
 }
 
 function languageChoices() {
@@ -71,75 +104,70 @@ function languageChoices() {
   );
 }
 
+function sourceLanguageChoices() {
+  const choices: Record<string, string> = { auto: translationKey("Translation.Languages.Auto") };
+  for (const code of TARGET_LANGUAGE_CODES) {
+    choices[code.toLowerCase()] = translationKey(`Translation.Languages.${code}`);
+  }
+  return choices;
+}
+
+function providerChoices() {
+  return Object.fromEntries(PROVIDER_IDS.map((provider) => [provider, providerLabelKey(provider)]));
+}
+
+function registerString(key: string, name: string, value: string, choices?: Record<string, string>) {
+  game.settings.register(MODULE_ID, key, {
+    name: translationKey(`Translation.Settings.${name}.Name`),
+    hint: translationKey(`Translation.Settings.${name}.Hint`),
+    scope: "world",
+    config: true,
+    type: String,
+    default: value,
+    ...(choices ? { choices } : {}),
+  });
+}
+
+function registerBoolean(key: string, name: string, value: boolean) {
+  game.settings.register(MODULE_ID, key, {
+    name: translationKey(`Translation.Settings.${name}.Name`),
+    hint: translationKey(`Translation.Settings.${name}.Hint`),
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: value,
+  });
+}
+
 /** Register the translation settings during Foundry's init hook. */
 export function registerTranslationSettings() {
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.deepLToken, {
-    name: translationKey("Translation.Settings.DeepLToken.Name"),
-    hint: translationKey("Translation.Settings.DeepLToken.Hint"),
-    scope: "world",
-    config: true,
-    type: String,
-    default: "",
+  registerString(TRANSLATION_SETTING_KEYS.provider, "Provider", DEFAULT_PROVIDER, providerChoices());
+  registerString(
+    TRANSLATION_SETTING_KEYS.sourceLanguage,
+    "SourceLanguage",
+    DEFAULT_SOURCE_LANGUAGE,
+    sourceLanguageChoices(),
+  );
+  registerString(TRANSLATION_SETTING_KEYS.targetLanguage, "TargetLanguage", DEFAULT_TARGET_LANGUAGE, languageChoices());
+  registerBoolean(TRANSLATION_SETTING_KEYS.preserveHtml, "PreserveHtml", true);
+  registerString(TRANSLATION_SETTING_KEYS.formality, "Formality", DEFAULT_FORMALITY, {
+    prefer_more: translationKey("Translation.Settings.Formality.More"),
+    prefer_less: translationKey("Translation.Settings.Formality.Less"),
   });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.targetLanguage, {
-    name: translationKey("Translation.Settings.TargetLanguage.Name"),
-    hint: translationKey("Translation.Settings.TargetLanguage.Hint"),
-    scope: "world",
-    config: true,
-    type: String,
-    default: DEFAULT_TARGET_LANGUAGE,
-    choices: languageChoices(),
-  });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.formality, {
-    name: translationKey("Translation.Settings.Formality.Name"),
-    hint: translationKey("Translation.Settings.Formality.Hint"),
-    scope: "world",
-    config: true,
-    type: String,
-    default: DEFAULT_FORMALITY,
-    choices: {
-      prefer_more: translationKey("Translation.Settings.Formality.More"),
-      prefer_less: translationKey("Translation.Settings.Formality.Less"),
-    },
-  });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.inPlace, {
-    name: translationKey("Translation.Settings.InPlace.Name"),
-    hint: translationKey("Translation.Settings.InPlace.Hint"),
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false,
-  });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.separateFolder, {
-    name: translationKey("Translation.Settings.SeparateFolder.Name"),
-    hint: translationKey("Translation.Settings.SeparateFolder.Hint"),
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false,
-  });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.translateFolderName, {
-    name: translationKey("Translation.Settings.TranslateFolderName.Name"),
-    hint: translationKey("Translation.Settings.TranslateFolderName.Hint"),
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false,
-  });
-
-  game.settings.register(MODULE_ID, TRANSLATION_SETTING_KEYS.translateDocumentNames, {
-    name: translationKey("Translation.Settings.TranslateDocumentNames.Name"),
-    hint: translationKey("Translation.Settings.TranslateDocumentNames.Hint"),
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false,
-  });
+  registerBoolean(TRANSLATION_SETTING_KEYS.inPlace, "InPlace", false);
+  registerBoolean(TRANSLATION_SETTING_KEYS.separateFolder, "SeparateFolder", false);
+  registerBoolean(TRANSLATION_SETTING_KEYS.translateFolderName, "TranslateFolderName", false);
+  registerBoolean(TRANSLATION_SETTING_KEYS.translateDocumentNames, "TranslateDocumentNames", false);
+  registerString(TRANSLATION_SETTING_KEYS.myMemoryEmail, "MyMemoryEmail", "");
+  registerString(TRANSLATION_SETTING_KEYS.lingvaInstances, "LingvaInstances", DEFAULT_LINGVA_INSTANCES);
+  registerString(
+    TRANSLATION_SETTING_KEYS.libreTranslateEndpoint,
+    "LibreTranslateEndpoint",
+    DEFAULT_LIBRETRANSLATE_ENDPOINT,
+  );
+  registerString(TRANSLATION_SETTING_KEYS.libreTranslateToken, "LibreTranslateToken", "");
+  registerString(TRANSLATION_SETTING_KEYS.deepLToken, "DeepLToken", "");
+  registerString(TRANSLATION_SETTING_KEYS.deepLProxyUrl, "DeepLProxyUrl", "");
 }
 
 function readSetting<T>(key: string, fallback: T): T {
@@ -147,15 +175,40 @@ function readSetting<T>(key: string, fallback: T): T {
   return (value ?? fallback) as T;
 }
 
+/** Read the provider selected in the world, falling back to the default one. */
+export function readProviderId(): ProviderId {
+  const value = readSetting<string>(TRANSLATION_SETTING_KEYS.provider, DEFAULT_PROVIDER);
+  return isProviderId(value) ? value : DEFAULT_PROVIDER;
+}
+
+/** Split the comma-separated list of Lingva instances. */
+function readInstances(value: string) {
+  return value
+    .split(",")
+    .map((instance) => instance.trim())
+    .filter((instance) => instance.length > 0);
+}
+
 /** Read the stored translation preferences once for a translation run. */
 export function readTranslationSettings(): TranslationSettings {
   return {
-    token: readSetting(TRANSLATION_SETTING_KEYS.deepLToken, ""),
+    provider: readProviderId(),
+    sourceLanguage: readSetting(TRANSLATION_SETTING_KEYS.sourceLanguage, DEFAULT_SOURCE_LANGUAGE).toLowerCase(),
     targetLanguage: readSetting(TRANSLATION_SETTING_KEYS.targetLanguage, DEFAULT_TARGET_LANGUAGE),
+    preserveHtml: readSetting(TRANSLATION_SETTING_KEYS.preserveHtml, true),
     formality: readSetting<Formality>(TRANSLATION_SETTING_KEYS.formality, DEFAULT_FORMALITY),
     inPlace: readSetting(TRANSLATION_SETTING_KEYS.inPlace, false),
     separateFolder: readSetting(TRANSLATION_SETTING_KEYS.separateFolder, false),
     translateFolderName: readSetting(TRANSLATION_SETTING_KEYS.translateFolderName, false),
     translateDocumentNames: readSetting(TRANSLATION_SETTING_KEYS.translateDocumentNames, false),
+    myMemoryEmail: readSetting(TRANSLATION_SETTING_KEYS.myMemoryEmail, ""),
+    lingvaInstances: readInstances(readSetting(TRANSLATION_SETTING_KEYS.lingvaInstances, DEFAULT_LINGVA_INSTANCES)),
+    libreTranslateEndpoint: readSetting(
+      TRANSLATION_SETTING_KEYS.libreTranslateEndpoint,
+      DEFAULT_LIBRETRANSLATE_ENDPOINT,
+    ),
+    libreTranslateToken: readSetting(TRANSLATION_SETTING_KEYS.libreTranslateToken, ""),
+    deepLToken: readSetting(TRANSLATION_SETTING_KEYS.deepLToken, ""),
+    deepLProxyUrl: readSetting(TRANSLATION_SETTING_KEYS.deepLProxyUrl, ""),
   };
 }

@@ -92,13 +92,21 @@ test("lifecycle exposes the public API and active socket after services are read
     registered.map(({ namespace, key }) => ({ namespace, key })),
     [
       { namespace: MODULE_ID, key: "debug" },
-      { namespace: MODULE_ID, key: "deepl-token" },
+      { namespace: MODULE_ID, key: "provider" },
+      { namespace: MODULE_ID, key: "source-language" },
       { namespace: MODULE_ID, key: "target-language" },
+      { namespace: MODULE_ID, key: "preserve-html" },
       { namespace: MODULE_ID, key: "formality" },
       { namespace: MODULE_ID, key: "in-place" },
       { namespace: MODULE_ID, key: "separate-folder" },
       { namespace: MODULE_ID, key: "translate-folder-name" },
       { namespace: MODULE_ID, key: "translate-journal-name" },
+      { namespace: MODULE_ID, key: "mymemory-email" },
+      { namespace: MODULE_ID, key: "lingva-instances" },
+      { namespace: MODULE_ID, key: "libretranslate-endpoint" },
+      { namespace: MODULE_ID, key: "libretranslate-token" },
+      { namespace: MODULE_ID, key: "deepl-token" },
+      { namespace: MODULE_ID, key: "deepl-proxy-url" },
     ],
   );
   assert.deepEqual(registeredKeybindings, [{ namespace: MODULE_ID, action: "translate-highlighted-text" }]);
@@ -274,12 +282,16 @@ test("the settings application manages the real client debug setting", async (t)
     applications: { api: { ApplicationV2, HandlebarsApplicationMixin: (Base) => class extends Base {} } },
   };
   globalThis.game = {
+    user: { isGM: true },
+    i18n: {
+      localize: (key) => key,
+      format: (key, data) => `${key} ${JSON.stringify(data)}`,
+    },
     modules: new Map([[MODULE_ID, { version: "14.0.0", bugs: "https://github.com/example/renamed-module/issues" }]]),
     settings: {
       get(namespace, key) {
         assert.equal(namespace, MODULE_ID);
-        assert.equal(key, "debug");
-        return debug;
+        return key === "debug" ? debug : undefined;
       },
       async set(namespace, key, value) {
         writes.push({ namespace, key, value });
@@ -304,6 +316,16 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(context.issueTrackerUrl, "https://github.com/example/renamed-module/issues");
   assert.equal(context.labels.reportIssue, translationKey("Settings.ReportIssue"));
   assert.equal(context.labels.toggle, translationKey("Application.EnableDebug"));
+  assert.equal(context.provider, "mymemory");
+  assert.equal(context.canSelectProvider, true);
+  assert.deepEqual(
+    context.providers.map((provider) => provider.id),
+    ["mymemory", "lingva", "libretranslate", "deepl"],
+  );
+  assert.deepEqual(
+    context.providers.map((provider) => provider.active),
+    [true, false, false, false],
+  );
   assert.equal(ModuleSettingsApplication.DEFAULT_OPTIONS.id, `${MODULE_ID}-settings`);
   assert.equal(ModuleSettingsApplication.PARTS.content.template, `${MODULE_PATH}/templates/module-settings.hbs`);
 

@@ -6,19 +6,28 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ### Added
 
+- Four translation providers, each with its own settings: MyMemory without an account (the new default), Lingva with a list of public instances and automatic fallback, a LibreTranslate endpoint of your own, and DeepL with its API token.
+- A provider selector and a provider overview in the module settings window, showing the active engine and whether its configuration is complete.
+- `foundry-sanitizer.ts` protects `@UUID[...]`, `@Compendium[...]`, the legacy `@Actor[...]`-style links, and `[[...]]` inline rolls behind neutral placeholders, and restores them with a pattern that tolerates the spaces a translator adds.
+- `chunker.ts` splits a long text at sentence and word boundaries for the providers that limit the length of a request, without splitting a protected expression.
 - A journal entry without any text now reports that there is nothing to translate instead of creating an empty copy.
-- A laboratory scenario in `tests/lab/comprehend_languages.py` that verifies the translation feature in a real Foundry 14 world.
+- Laboratory scenarios in `tests/lab/` that verify the translation feature in a real Foundry 14 world.
 
 ### Changed
 
-- The translation actions share one token check and one failure policy, so a missing token and a DeepL failure are reported the same way from the sheet control, the item control, and the keybinding.
-- Fragments without text are kept as they are and are not sent to DeepL.
+- The translation actions share one token check and one failure policy, so a missing token and a provider failure are reported the same way from the sheet control, the item control, and the keybinding. Only DeepL requires a token now.
+- MyMemory and Lingva receive the text nodes of the content, so the tags, the Foundry classes, and the `data-*` attributes are never sent. The text inside `script`, `style`, `code`, `pre`, `.inline-roll`, and `[data-formula]` is skipped, and the spaces around an inline tag are kept.
+- LibreTranslate and DeepL receive the protected markup in their native HTML mode; a paragraph longer than the request limit is translated through its text nodes instead of being cut.
+- Document and folder names are translated with the provider selected in the world, not with DeepL only.
+- The DeepL proxy is configurable through **DeepL Proxy URL**; an empty value keeps the proxy of this module.
+- Legacy `@Actor[...]` links are preserved verbatim instead of being rewritten to `@UUID[...]`, because the placeholders already protect them.
+- Fragments without text are kept as they are and are not sent to a provider.
 - The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
 
 ### Fixed
 
 - The **Translate Journal Name** setting translates the names of journal pages again, as in the previous releases.
-- A page or a description that contains only HTML tags is no longer sent to DeepL as if it had text.
+- A page or a description that contains only HTML tags is no longer sent to a provider as if it had text.
 
 ## [14.0.0] - 2026-12-10
 

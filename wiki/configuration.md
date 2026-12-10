@@ -27,19 +27,29 @@ The source manifest retains its boolean `"socket": true`. The runtime convenienc
 
 ## Translation settings
 
-The DeepL preferences are registered in `src/scripts/features/translation/settings.ts` and are read once per translation run by `readTranslationSettings()`. They keep the keys of the previous releases, so an existing world keeps its token and preferences after the upgrade.
+The translation preferences are registered in `src/scripts/features/translation/settings.ts` and are read once per translation run by `readTranslationSettings()`. Every provider keeps its own prefix, and the keys of the previous releases are unchanged, so an existing world keeps its token and preferences after the upgrade.
 
-| Setting                | Stored key               | Scope | Default       | Effect                                                                               |
-| ---------------------- | ------------------------ | ----- | ------------- | ------------------------------------------------------------------------------------ |
-| DeepL Token            | `deepl-token`            | world | empty         | Authentication key of the DeepL API account.                                         |
-| Target Language        | `target-language`        | world | `DE`          | DeepL target language, limited to the codes in `TARGET_LANGUAGE_CODES`.              |
-| Formality              | `formality`              | world | `prefer_more` | Formal or informal register, where the target language supports it.                  |
-| Translate In Place     | `in-place`               | world | off           | Replace the original text instead of creating a translated document.                 |
-| Separate Folder        | `separate-folder`        | world | off           | Store translated documents in their own folder.                                      |
-| Translate Folder Name  | `translate-folder-name`  | world | off           | Translate the name of the new folder instead of prefixing it.                        |
-| Translate Journal Name | `translate-journal-name` | world | off           | Translate the names of journals, journal pages, and items instead of prefixing them. |
+| Setting                 | Stored key                | Scope | Default                                                  | Effect                                                                               |
+| ----------------------- | ------------------------- | ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Translation Provider    | `provider`                | world | `mymemory`                                               | Engine of the translation, limited to `PROVIDER_IDS`.                                |
+| Source Language         | `source-language`         | world | `en`                                                     | Language of the original text, or `auto` where the provider detects it.              |
+| Target Language         | `target-language`         | world | `DE`                                                     | Language of the translation, limited to `TARGET_LANGUAGE_CODES`.                     |
+| Preserve HTML           | `preserve-html`           | world | on                                                       | Keep the markup, the document links, and the inline rolls.                           |
+| Formality               | `formality`               | world | `prefer_more`                                            | DeepL register, where the target language supports it.                               |
+| Translate In Place      | `in-place`                | world | off                                                      | Replace the original text instead of creating a translated document.                 |
+| Separate Folder         | `separate-folder`         | world | off                                                      | Store translated documents in their own folder.                                      |
+| Translate Folder Name   | `translate-folder-name`   | world | off                                                      | Translate the name of the new folder instead of prefixing it.                        |
+| Translate Journal Name  | `translate-journal-name`  | world | off                                                      | Translate the names of journals, journal pages, and items instead of prefixing them. |
+| MyMemory E-mail         | `mymemory-email`          | world | empty                                                    | Address sent to MyMemory to extend its free daily quota.                             |
+| Lingva Instances        | `lingva-instances`        | world | `https://lingva.ml,https://translate.plausibility.cloud` | Base URLs tried in order until one answers.                                          |
+| LibreTranslate Endpoint | `libretranslate-endpoint` | world | `http://localhost:5000/translate`                        | Full URL of the `/translate` endpoint.                                               |
+| LibreTranslate Token    | `libretranslate-token`    | world | empty                                                    | API key of the LibreTranslate server, when it requires one.                          |
+| DeepL Token             | `deepl-token`             | world | empty                                                    | Authentication key of the DeepL API account.                                         |
+| DeepL Proxy URL         | `deepl-proxy-url`         | world | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                   |
 
-The client debug setting (`debug`) stays separate from these world settings. The DeepL endpoint is a constant in `src/scripts/features/translation/deepl-client.ts`; the request spacing, the exponential backoff, and the retry count are constants in the same module.
+The target language keeps `DE` as its default, the default of the previous releases, because changing it would silently translate the worlds that never changed the setting. The client debug setting (`debug`) stays separate from these world settings.
+
+The provider engines live in `src/scripts/features/translation/providers/` and share the `TranslationProvider` contract: `id`, `supportsNativeHtml`, `maxChunkLength`, and `translate(request)`. `provider-factory.ts` builds the engine selected in the world. `translation-pipeline.ts` owns the flow: it protects the Foundry expressions, translates the markup through a provider with a native HTML mode or the text nodes through `foundry-sanitizer.ts`, splits long texts with `chunker.ts`, and restores the protected expressions. The DeepL endpoint, the request spacing, the exponential backoff, and the retry count are constants in `deepl-client.ts` and `translation-pipeline.ts`.
 
 ## Configuration file map
 
