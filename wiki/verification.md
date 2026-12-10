@@ -53,7 +53,7 @@ Both runs passed with no browser exception.
 `comprehend_languages.py` verified:
 
 - the API readiness and the installed version;
-- the fifteen world settings with their scope, type, default value, and localized label and hint;
+- the sixteen world settings with their scope, type, default value, and localized label and hint;
 - the `Alt+T` keybinding and the localized `Translate` label;
 - the translate control on journal entry, item, and actor sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
 - the DeepL token dialog opened by the control when the DeepL provider has no token;

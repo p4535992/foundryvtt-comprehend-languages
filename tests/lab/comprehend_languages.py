@@ -48,6 +48,7 @@ EXPECTED_SETTINGS = {
     "libretranslate-token": ("world", "", "String"),
     "deepl-token": ("world", "", "String"),
     "deepl-proxy-url": ("world", "", "String"),
+    "deepl-glossary-id": ("world", "", "String"),
 }
 
 CONTRACT = """() => {

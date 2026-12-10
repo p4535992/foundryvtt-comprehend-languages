@@ -26,6 +26,7 @@ export function createProvider(settings: TranslationSettings): TranslationProvid
       token: settings.deepLToken,
       proxyUrl: settings.deepLProxyUrl,
       formality: settings.formality,
+      glossaryId: settings.deepLGlossaryId,
     });
   }
   if (settings.provider === "lingva") return new LingvaProvider({ instances: settings.lingvaInstances });

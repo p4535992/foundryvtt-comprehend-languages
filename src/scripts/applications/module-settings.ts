@@ -81,6 +81,7 @@ const PROVIDER_FIELDS: Record<ProviderId, readonly ProviderFieldDefinition[]> = 
         prefer_less: translationKey("Translation.Settings.Formality.Less"),
       },
     },
+    { key: TRANSLATION_SETTING_KEYS.deepLGlossaryId, name: "DeepLGlossaryId", type: "text" },
   ],
 };
 

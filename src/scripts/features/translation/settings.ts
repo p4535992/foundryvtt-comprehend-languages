@@ -29,6 +29,7 @@ export const TRANSLATION_SETTING_KEYS = Object.freeze({
   libreTranslateToken: "libretranslate-token",
   deepLToken: "deepl-token",
   deepLProxyUrl: "deepl-proxy-url",
+  deepLGlossaryId: "deepl-glossary-id",
 });
 
 /** Provider used when the setting has no stored value. */
@@ -96,6 +97,7 @@ export interface TranslationSettings {
   libreTranslateToken: string;
   deepLToken: string;
   deepLProxyUrl: string;
+  deepLGlossaryId: string;
 }
 
 function languageChoices() {
@@ -168,6 +170,7 @@ export function registerTranslationSettings() {
   registerString(TRANSLATION_SETTING_KEYS.libreTranslateToken, "LibreTranslateToken", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLToken, "DeepLToken", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLProxyUrl, "DeepLProxyUrl", "");
+  registerString(TRANSLATION_SETTING_KEYS.deepLGlossaryId, "DeepLGlossaryId", "");
 }
 
 function readSetting<T>(key: string, fallback: T): T {
@@ -210,5 +213,6 @@ export function readTranslationSettings(): TranslationSettings {
     libreTranslateToken: readSetting(TRANSLATION_SETTING_KEYS.libreTranslateToken, ""),
     deepLToken: readSetting(TRANSLATION_SETTING_KEYS.deepLToken, ""),
     deepLProxyUrl: readSetting(TRANSLATION_SETTING_KEYS.deepLProxyUrl, ""),
+    deepLGlossaryId: readSetting(TRANSLATION_SETTING_KEYS.deepLGlossaryId, ""),
   };
 }

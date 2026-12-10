@@ -107,6 +107,7 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "libretranslate-token" },
       { namespace: MODULE_ID, key: "deepl-token" },
       { namespace: MODULE_ID, key: "deepl-proxy-url" },
+      { namespace: MODULE_ID, key: "deepl-glossary-id" },
     ],
   );
   assert.deepEqual(registeredKeybindings, [{ namespace: MODULE_ID, action: "translate-highlighted-text" }]);
@@ -363,12 +364,13 @@ test("the settings application manages the real client debug setting", async (t)
   const missing = await application._prepareContext({});
   assert.deepEqual(
     missing.activeProvider.fields.map((field) => field.key),
-    ["deepl-token", "deepl-proxy-url", "formality"],
+    ["deepl-token", "deepl-proxy-url", "formality", "deepl-glossary-id"],
   );
   assert.equal(missing.activeProvider.status, translationKey("Application.Providers.TokenMissing"));
 
   stored["deepl-token"] = "secret";
   stored.formality = "prefer_more";
+  stored["deepl-glossary-id"] = "def3a26b-3e84-45b3-84ae-0c0aaf3525f7";
   const configured = await application._prepareContext({});
   assert.equal(configured.activeProvider.id, "deepl");
   assert.equal(configured.activeProvider.status, translationKey("Application.Providers.Ready"));
@@ -387,6 +389,8 @@ test("the settings application manages the real client debug setting", async (t)
       ["prefer_less", false],
     ],
   );
+  assert.equal(configured.activeProvider.fields[3].type, "text");
+  assert.equal(configured.activeProvider.fields[3].value, "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
 
   const docs = {};
   for (const provider of ["mymemory", "lingva", "libretranslate", "deepl"]) {

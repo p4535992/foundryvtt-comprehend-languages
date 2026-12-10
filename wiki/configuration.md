@@ -48,12 +48,15 @@ The module settings window (`src/scripts/applications/module-settings.ts`) shows
 | LibreTranslate Token    | `libretranslate-token`    | world | empty                                                    | API key of the LibreTranslate server, when it requires one.                          |
 | DeepL Token             | `deepl-token`             | world | empty                                                    | Authentication key of the DeepL API account.                                         |
 | DeepL Proxy URL         | `deepl-proxy-url`         | world | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                   |
+| DeepL Glossary ID       | `deepl-glossary-id`       | world | empty                                                    | Glossary sent as `glossary_id`; empty means no glossary.                             |
 
 The target language keeps `DE` as its default, the default of the previous releases, because changing it would silently translate the worlds that never changed the setting. The client debug setting (`debug`) stays separate from these world settings.
 
-The provider tokens are world settings, so Foundry keeps them in clear text in the world data, and they travel with a world backup or export. A DeepL request also passes through the configured CORS proxy, which receives the token and the text. Use a dedicated key with a limited quota and rotate it when it may have been exposed.
+The provider tokens are world settings, so Foundry keeps them in clear text in the world data, and they travel with a world backup or export. A DeepL request also passes through the configured CORS proxy, which receives the token, the text, and the glossary identifier. Use a dedicated key with a limited quota and rotate it when it may have been exposed.
 
 The provider engines live in `src/scripts/features/translation/providers/` and share the `TranslationProvider` contract: `id`, `supportsNativeHtml`, `maxChunkLength`, and `translate(request)`. `provider-factory.ts` builds the engine selected in the world. `translation-pipeline.ts` owns the flow: it protects the Foundry expressions, translates the markup through a provider with a native HTML mode or the text nodes through `foundry-sanitizer.ts`, splits long texts with `chunker.ts`, and restores the protected expressions. The DeepL endpoint, the request spacing, the exponential backoff, and the retry count are constants in `deepl-client.ts` and `translation-pipeline.ts`.
+
+`deepl-client.ts` adds `glossary_id` to the request only when **DeepL Glossary ID** is not empty, because DeepL rejects a glossary that has no dictionary for the language pair of the request with a `400`; that status is reported as `GlossaryError`, while a `400` without a glossary stays a generic `TranslationError`. The glossary identifier is not a secret, but the account that owns the token must own the glossary.
 
 ## Configuration file map
 

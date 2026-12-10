@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DEEPL_PROXY_URL, translateText } from "../src/scripts/features/translation/deepl-client.ts";
 import {
+  GlossaryError,
   InvalidTokenError,
   QuotaExceededError,
   TooManyRequestsError,
@@ -84,6 +85,7 @@ test("returns the translated text for a successful response", async (t) => {
   assert.equal(query.get("source_lang"), "EN");
   assert.equal(query.get("tag_handling"), "html");
   assert.equal(query.get("formality"), "prefer_more");
+  assert.equal(query.get("glossary_id"), null);
 });
 
 test("sends the requested formality, source language, and format", async (t) => {
@@ -103,6 +105,34 @@ test("sends the requested formality, source language, and format", async (t) => 
   const plain = new URL(request).searchParams;
   assert.equal(plain.get("source_lang"), null);
   assert.equal(plain.get("tag_handling"), null);
+});
+
+test("sends the configured glossary with the request", async (t) => {
+  let request;
+  stubFetch(t, async (url) => {
+    request = String(url);
+    return jsonResponse({ translations: [{ text: "Test" }] });
+  });
+
+  await translateText("Hello", "token", "IT", { glossaryId: " def3a26b-3e84-45b3-84ae-0c0aaf3525f7 " });
+  assert.equal(new URL(request).searchParams.get("glossary_id"), "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
+
+  await translateText("Hello", "token", "IT", { glossaryId: "   " });
+  assert.equal(new URL(request).searchParams.get("glossary_id"), null);
+});
+
+test("reports a glossary without the language pair as a glossary error", async (t) => {
+  stubFetch(t, async () => new Response("", { status: 400 }));
+  await assert.rejects(translateText(" ", "token", "DE", { glossaryId: "def3a26b" }), (error) => {
+    assert.ok(error instanceof GlossaryError);
+    assert.match(error.message, /no dictionary for the language pair/u);
+    return true;
+  });
+  await assert.rejects(translateText(" ", "token", "DE"), (error) => {
+    assert.ok(error instanceof TranslationError);
+    assert.equal(error.message, "Unknown Error");
+    return true;
+  });
 });
 
 test("routes the request through the configured proxy", async (t) => {

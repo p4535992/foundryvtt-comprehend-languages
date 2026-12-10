@@ -44,12 +44,15 @@ SOURCE = (
 )
 LONG_TEXT = "<p>{}</p>".format(" ".join(["The dragon guards the treasure of the ancient keep."] * 24))
 
+# Glossary the DeepL requests must carry, and the one the panel must show.
+GLOSSARY_ID = "def3a26b-3e84-45b3-84ae-0c0aaf3525f7"
+
 # Provider, the settings it needs, and whether it receives HTML.
 PROVIDERS = [
     ("mymemory", {}, False),
     ("lingva", {"lingva-instances": "https://lingva.ml"}, False),
     ("libretranslate", {"libretranslate-endpoint": "http://localhost:5000/translate"}, True),
-    ("deepl", {"deepl-token": "smoke-test-token"}, True),
+    ("deepl", {"deepl-token": "smoke-test-token", "deepl-glossary-id": GLOSSARY_ID}, True),
 ]
 
 # Settings the module window shows for each provider, in the order of the panel.
@@ -57,7 +60,7 @@ PROVIDER_FIELDS = {
     "mymemory": ["mymemory-email"],
     "lingva": ["lingva-instances"],
     "libretranslate": ["libretranslate-endpoint", "libretranslate-token"],
-    "deepl": ["deepl-token", "deepl-proxy-url", "formality"],
+    "deepl": ["deepl-token", "deepl-proxy-url", "formality", "deepl-glossary-id"],
 }
 
 # Official documentation the panel of each provider links to.
@@ -105,7 +108,7 @@ STUB_PROVIDERS = """() => {
   window.fetch = async (input, init) => {
     const url = new URL(String(input), window.location.href);
     const href = url.href;
-    const record = {provider: null, text: '', format: null, tags: null};
+    const record = {provider: null, text: '', format: null, tags: null, glossary: null};
     if (href.startsWith('https://api.mymemory.translated.net/')) {
       record.provider = 'mymemory';
       record.text = url.searchParams.get('q') ?? '';
@@ -133,6 +136,7 @@ STUB_PROVIDERS = """() => {
       record.provider = 'deepl';
       record.text = url.searchParams.get('text') ?? '';
       record.tags = url.searchParams.get('tag_handling');
+      record.glossary = url.searchParams.get('glossary_id');
       record.format = record.tags === 'html' ? 'html' : 'text';
       globalThis.__clProviderRequests.push(record);
       return json({translations: [{text: translate(record.text)}]});
@@ -253,7 +257,7 @@ def check_kept_syntax(content, provider):
            "{}: the inline text was not translated: {}".format(provider, content))
 
 
-def check_requests(requests, provider, native_html):
+def check_requests(requests, provider, native_html, glossary=None):
     """Check what the provider received."""
     expect(requests, "{}: the stub received no request".format(provider))
     for request in requests:
@@ -263,6 +267,9 @@ def check_requests(requests, provider, native_html):
                "{}: the request leaked a document link: {}".format(provider, request["text"]))
         expect("[[" not in request["text"],
                "{}: the request leaked an inline roll: {}".format(provider, request["text"]))
+        expect(request["glossary"] == glossary,
+               "{}: the request carried the glossary {} instead of {}".format(
+                   provider, request["glossary"], glossary))
     expect(any("__FVTT_0__" in request["text"] for request in requests),
            "{}: no request carried the protected link: {}".format(provider, requests))
     if native_html:
@@ -366,6 +373,10 @@ def check_settings_window(page, provider):
            "The DeepL formality is rendered as {}".format(panels["deepl"]["fields"][2]["tags"]))
     expect(panels["deepl"]["fields"][2]["pressed"] == ["prefer_more"],
            "The DeepL formality marks {}".format(panels["deepl"]["fields"][2]["pressed"]))
+    expect(panels["deepl"]["fields"][3]["tags"] == ["input"],
+           "The DeepL glossary is rendered as {}".format(panels["deepl"]["fields"][3]["tags"]))
+    expect(panels["deepl"]["fields"][3]["value"] == GLOSSARY_ID,
+           "The DeepL glossary shows {}".format(panels["deepl"]["fields"][3]["value"]))
     expect(panels["libretranslate"]["fields"][0]["value"],
            "The LibreTranslate endpoint is empty")
     page.evaluate("""async id => {
@@ -392,6 +403,7 @@ def run(page, context):
         "libretranslate-endpoint",
         "libretranslate-token",
         "deepl-token",
+        "deepl-glossary-id",
     ]
     previous = read_settings(page, keys)
     page.evaluate(STUB_PROVIDERS)
@@ -402,7 +414,12 @@ def run(page, context):
             write_settings(page, dict({"provider": provider}, **extra))
             translation = translate_in_place(page, SOURCE)
             check_kept_syntax(translation["content"], provider)
-            check_requests(translation["requests"], provider, native_html)
+            check_requests(
+                translation["requests"],
+                provider,
+                native_html,
+                GLOSSARY_ID if provider == "deepl" else None,
+            )
             if not native_html:
                 check_spaces(translation["content"], provider)
             result["providers"][provider] = {

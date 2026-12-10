@@ -30,7 +30,7 @@ The current module and package version is **14.0.0**. The manifest declares Foun
 - Keep HTML formatting, document links, and inline rolls: `@UUID[...]`, `@Actor[...]`, and `[[/r 2d6]]` are protected before the request and restored afterwards.
 - Replace the original text in place, or create a translated copy named `<LANG>_<name>`.
 - Collect translated documents in their own folder, optionally translating the folder name too.
-- Choose the source and target language, the provider settings, and the formality of the DeepL translation.
+- Choose the source and target language, the provider settings, the formality of the DeepL translation, and the DeepL glossary applied to it.
 - Report an exceeded quota, an exhausted daily limit, an invalid token, an unreachable provider, and rate limiting with their own messages.
 - Expose a module API at `game.modules.get("comprehend-languages").api`, with readiness, status, and settings-window access.
 
@@ -89,7 +89,7 @@ The module settings window shows one provider at a time. Press a provider to mak
 
 ![Provider list](wiki/img/settings-providers.png)
 
-The status line above the fields reports what the provider still needs, for example `No account required`, `2 instance(s) configured`, `Endpoint: http://localhost:5000/translate`, `Token missing`, or `Token configured`. DeepL shows its token masked, its proxy URL, and its formality:
+The status line above the fields reports what the provider still needs, for example `No account required`, `2 instance(s) configured`, `Endpoint: http://localhost:5000/translate`, `Token missing`, or `Token configured`. DeepL shows its token masked, its proxy URL, its formality, and its glossary:
 
 ![DeepL selected](wiki/img/settings-providers-deepl.png)
 
@@ -106,7 +106,7 @@ Each panel links to the official documentation of the provider it shows, so you 
 
 ### Where the settings live
 
-The fifteen settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options:
+The sixteen settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options:
 
 ![Module settings page](wiki/img/settings.png)
 
@@ -129,6 +129,7 @@ The settings are stored per world and keep the keys of the previous releases, so
 | LibreTranslate Token    | `libretranslate-token`    | empty                                                    | API key of the LibreTranslate server, when it requires one.                                                                            |
 | DeepL Token             | `deepl-token`             | empty                                                    | Authentication key of the DeepL API account.                                                                                           |
 | DeepL Proxy URL         | `deepl-proxy-url`         | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                                                                     |
+| DeepL Glossary ID       | `deepl-glossary-id`       | empty                                                    | Glossary applied to the DeepL translation; empty means no glossary.                                                                    |
 
 The default target language stays `DE`, the default of the previous releases, so an existing world is not translated into another language after the upgrade.
 
@@ -159,7 +160,9 @@ LibreTranslate runs on your own server, which is the only provider that can work
 
 ### DeepL
 
-DeepL needs an API token and, because of the [CORS proxy](#deepl-cors-proxy), a proxy that adds the missing header. The module sends the protected markup with `tag_handling=html`, the requested **Formality**, and the source and target language, and it retries a rate-limited request with an exponential backoff. An invalid token, an exhausted quota, and an exceeded rate limit each produce their own message. One request carries up to 4,000 characters.
+DeepL needs an API token and, because of the [CORS proxy](#deepl-cors-proxy), a proxy that adds the missing header. The module sends the protected markup with `tag_handling=html`, the requested **Formality**, the glossary of **DeepL Glossary ID**, and the source and target language, and it retries a rate-limited request with an exponential backoff. An invalid token, an exhausted quota, an exceeded rate limit, and a glossary that does not cover the language pair each produce their own message. One request carries up to 4,000 characters.
+
+A [DeepL glossary](https://developers.deepl.com/docs/customize/managing-glossaries) fixes the translation of names and terms, which keeps the vocabulary of a world consistent across its journals, items, and actors. Create the glossary in your DeepL account, copy its identifier, and paste it into **DeepL Glossary ID**; an empty value translates without a glossary. The glossary must contain a dictionary for the source and target language pair of the translation, because DeepL answers `400` when it has none, and the module reports that case instead of a generic failure. The glossary identifier is not a secret: it is a UUID, and the account that owns the token must own the glossary.
 
 DeepL rewrites the sentences it receives, and it can move an inline tag: a `.secret` span can come back around a different part of the sentence. The hidden words stay hidden, but the markup is not byte-identical to the source. The other three providers translate the text nodes only, so they keep the markup exactly.
 
@@ -196,7 +199,7 @@ Select any text in a journal entry, an item description, or the chat, then press
 
 Because of DeepL's CORS policy, browsers block the translation responses. The module routes its DeepL requests through the proxy `https://deepl-api-proxy.stbaf.de/v2/translate?`, which adds the missing CORS header.
 
-Your API key, the text you request to be translated, and the response pass through that proxy. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module. The other providers do not use it: MyMemory, Lingva, and a LibreTranslate server answer with the CORS headers the browser needs, and a LibreTranslate server on the local network does not need them at all.
+Your API key, the text you request to be translated, the glossary identifier, and the response pass through that proxy. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module, and a proxy of your own must forward the `glossary_id` parameter, or the translation runs without the glossary. The other providers do not use it: MyMemory, Lingva, and a LibreTranslate server answer with the CORS headers the browser needs, and a LibreTranslate server on the local network does not need them at all.
 
 ## Development commands
 
@@ -297,7 +300,7 @@ npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab
 npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages_providers.py --enable
 ```
 
-The first scenario verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The second one stubs every provider and checks what each engine receives, the chunking, and the provider list of the settings window. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
+The first scenario verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The second one stubs every provider and checks what each engine receives (including the DeepL glossary), the chunking, and the provider list of the settings window. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
 
 ## Documentation
 

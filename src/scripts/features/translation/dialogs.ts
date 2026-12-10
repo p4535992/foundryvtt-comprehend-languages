@@ -7,6 +7,7 @@ import type { DialogV2Configuration } from "@client/applications/api/_module.mjs
 import { MODULE_ID, translationKey } from "../../constants.ts";
 import {
   DailyLimitError,
+  GlossaryError,
   InvalidTokenError,
   ProviderUnavailableError,
   QuotaExceededError,
@@ -33,6 +34,7 @@ export function describeTranslationError(error: unknown) {
     return game.i18n.localize(translationKey("Translation.Errors.QuotaExceeded"));
   if (error instanceof DailyLimitError) return game.i18n.localize(translationKey("Translation.Errors.DailyLimit"));
   if (error instanceof InvalidTokenError) return game.i18n.localize(translationKey("Translation.Errors.InvalidToken"));
+  if (error instanceof GlossaryError) return game.i18n.localize(translationKey("Translation.Errors.Glossary"));
   if (error instanceof ProviderUnavailableError) {
     return game.i18n.localize(translationKey("Translation.Errors.ProviderUnavailable"));
   }

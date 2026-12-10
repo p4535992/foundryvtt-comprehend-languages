@@ -3,7 +3,13 @@
  * @module
  */
 
-import { InvalidTokenError, QuotaExceededError, TooManyRequestsError, TranslationError } from "./errors.ts";
+import {
+  GlossaryError,
+  InvalidTokenError,
+  QuotaExceededError,
+  TooManyRequestsError,
+  TranslationError,
+} from "./errors.ts";
 import { DEFAULT_FORMALITY, type Formality } from "./settings.ts";
 import { delay } from "./timing.ts";
 
@@ -30,6 +36,8 @@ export interface DeepLRequestOptions {
   formality?: Formality;
   /** Whether the text is an HTML fragment. */
   isHtml?: boolean;
+  /** DeepL glossary applied to the translation, empty for none. */
+  glossaryId?: string;
   /** Proxy prefix used instead of {@link DEEPL_PROXY_URL}. */
   proxyUrl?: string;
 }
@@ -49,18 +57,27 @@ function requestUrl(proxyUrl: string, query: URLSearchParams) {
  * @param text Text or HTML fragment to translate.
  * @param token DeepL authentication key.
  * @param targetLanguage DeepL target language code.
- * @param options Source language, formality, format, and proxy.
+ * @param options Source language, formality, glossary, format, and proxy.
  */
 async function requestDeepL(
   text: string,
   token: string,
   targetLanguage: string,
-  { sourceLang = "EN", formality = DEFAULT_FORMALITY, isHtml = true, proxyUrl = "" }: DeepLRequestOptions,
+  {
+    sourceLang = "EN",
+    formality = DEFAULT_FORMALITY,
+    isHtml = true,
+    glossaryId = "",
+    proxyUrl = "",
+  }: DeepLRequestOptions,
 ): Promise<string> {
+  const glossary = glossaryId.trim();
   const query = new URLSearchParams({ text, target_lang: targetLanguage });
   if (sourceLang && sourceLang.toLowerCase() !== "auto") query.set("source_lang", sourceLang.toUpperCase());
   if (isHtml) query.set("tag_handling", "html");
   query.set("formality", formality);
+  // The glossary must hold a dictionary for the language pair of the request.
+  if (glossary) query.set("glossary_id", glossary);
 
   const response = await fetch(requestUrl(proxyUrl, query), {
     method: "GET",
@@ -76,6 +93,7 @@ async function requestDeepL(
   if (response.status === 429) throw new TooManyRequestsError();
   if (response.status === 456) throw new QuotaExceededError();
   if (response.status === 401 || response.status === 403) throw new InvalidTokenError();
+  if (response.status === 400 && glossary) throw new GlossaryError();
   throw new TranslationError("Unknown Error");
 }
 
@@ -84,7 +102,7 @@ async function requestDeepL(
  * @param text Text or HTML fragment to translate.
  * @param token DeepL authentication key.
  * @param targetLanguage DeepL target language code.
- * @param options Source language, formality, format, and proxy.
+ * @param options Source language, formality, glossary, format, and proxy.
  */
 export async function translateText(
   text: string,

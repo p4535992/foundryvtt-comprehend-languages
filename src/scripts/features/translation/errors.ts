@@ -37,6 +37,14 @@ export class InvalidTokenError extends TranslationError {
   }
 }
 
+/** The configured DeepL glossary does not cover the language pair of the request. */
+export class GlossaryError extends TranslationError {
+  constructor(message = "The DeepL glossary has no dictionary for the language pair of this translation.") {
+    super(message);
+    this.name = "GlossaryError";
+  }
+}
+
 /** The provider could not be reached, or every configured instance failed. */
 export class ProviderUnavailableError extends TranslationError {
   constructor(provider: string, options?: ErrorOptions) {

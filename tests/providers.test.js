@@ -44,6 +44,7 @@ function settings(overrides = {}) {
     libreTranslateToken: "",
     deepLToken: "",
     deepLProxyUrl: "",
+    deepLGlossaryId: "",
     ...overrides,
   };
 }
@@ -226,15 +227,31 @@ test("sends the DeepL options of the provider", async (t) => {
     return jsonResponse({ translations: [{ text: "Ciao" }] });
   });
 
-  const provider = new DeepLProvider({ token: "token", formality: "prefer_less" });
+  const provider = new DeepLProvider({
+    token: "token",
+    formality: "prefer_less",
+    glossaryId: "def3a26b-3e84-45b3-84ae-0c0aaf3525f7",
+  });
   await provider.translate({ text: "Ciao", targetLang: "IT", sourceLang: "en", isHtml: false });
 
   const query = new URL(request.url).searchParams;
   assert.equal(query.get("source_lang"), "EN");
   assert.equal(query.get("formality"), "prefer_less");
   assert.equal(query.get("tag_handling"), null);
+  assert.equal(query.get("glossary_id"), "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
   assert.equal(request.init.headers.Authorization, "DeepL-Auth-Key token");
   assert.equal(provider.supportsNativeHtml, true);
+});
+
+test("sends no glossary when the provider has none", async (t) => {
+  let request;
+  stubFetch(t, async (url) => {
+    request = String(url);
+    return jsonResponse({ translations: [{ text: "Ciao" }] });
+  });
+
+  await new DeepLProvider({ token: "token" }).translate({ text: "Ciao", targetLang: "IT" });
+  assert.equal(new URL(request).searchParams.get("glossary_id"), null);
 });
 
 test("builds the engine selected in the settings", () => {

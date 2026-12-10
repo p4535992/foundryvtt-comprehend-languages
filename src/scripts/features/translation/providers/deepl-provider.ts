@@ -22,19 +22,22 @@ export class DeepLProvider implements TranslationProvider {
   #token: string;
   #proxyUrl: string;
   #formality: Formality;
+  #glossaryId: string;
 
   /**
    * Create the engine.
-   * @param options Authentication key, proxy prefix, and requested formality.
+   * @param options Authentication key, proxy prefix, requested formality, and glossary.
    */
   constructor({
     token = "",
     proxyUrl = "",
     formality = DEFAULT_FORMALITY,
-  }: { token?: string; proxyUrl?: string; formality?: Formality } = {}) {
+    glossaryId = "",
+  }: { token?: string; proxyUrl?: string; formality?: Formality; glossaryId?: string } = {}) {
     this.#token = token;
     this.#proxyUrl = proxyUrl;
     this.#formality = formality;
+    this.#glossaryId = glossaryId;
   }
 
   /**
@@ -46,6 +49,7 @@ export class DeepLProvider implements TranslationProvider {
       sourceLang: request.sourceLang,
       formality: this.#formality,
       isHtml: request.isHtml ?? true,
+      glossaryId: this.#glossaryId,
       proxyUrl: this.#proxyUrl,
     });
   }
