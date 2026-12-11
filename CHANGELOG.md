@@ -55,7 +55,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 - Rebuilt the module on the TypeScript and Vite toolchain: strict types against the Foundry v14 declarations, `node --test` suites, ESLint, Prettier, and reproducible release packaging.
 - Dialogs use `foundry.applications.api.DialogV2` instead of the removed `ui.windows` workflow.
-- The manifest declares Foundry compatibility from v12 to v14, verified on v14.
+- The manifest requires Foundry v14, the generation the module is verified on, so the module is no longer installed on v12 or v13.
 - Translation requests keep the HTML formatting of the source text and convert legacy `@Actor[...]` links to the `@UUID[...]` syntax.
 
 ### Removed
