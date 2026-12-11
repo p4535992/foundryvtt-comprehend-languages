@@ -179,15 +179,15 @@ The public endpoint `https://api.mymemory.translated.net/get` answers without an
 
 ### Lingva
 
-Lingva is a front end for Google Translate. The module calls `/api/v1/<source>/<target>/<text>` on the first instance of **Lingva Instances** and moves to the next one when an instance does not answer within eight seconds, so a dead public instance does not stop the translation. Lingva detects the source language, so `auto` works as it is. One request carries up to 1,000 characters.
+Lingva is a front end for Google Translate. The module calls `/api/v1/<source>/<target>/<text>` on the first instance of **Lingva Instances** and moves to the next one when an instance does not answer within eight seconds, so a dead public instance does not stop the translation. Your own instance, or a proxy that exposes the Lingva API, can be listed before the public ones to keep the requests on your infrastructure. Lingva detects the source language, so `auto` works as it is. One request carries up to 1,000 characters.
 
 ### LibreTranslate
 
-LibreTranslate runs on your own server, which is the only provider that can work without leaving your network. The module posts JSON to the endpoint in **LibreTranslate Endpoint**, with `format: html` and the API key of **LibreTranslate Token** when the server requires one. It receives the protected markup, so the tags and their attributes go through the native HTML mode of the server. One request carries up to 4,000 characters.
+LibreTranslate runs on your own server, which is the only provider that can work without leaving your network. The module posts JSON to the endpoint in **LibreTranslate Endpoint**, with `format: html` and the API key of **LibreTranslate Token** when the server requires one. The setting is the full `/translate` URL, so it can also name a proxy in front of the server when the browser blocks the server directly. It receives the protected markup, so the tags and their attributes go through the native HTML mode of the server. One request carries up to 4,000 characters.
 
 ### DeepL
 
-DeepL needs an API token and, because of the [CORS proxy](#deepl-cors-proxy), a proxy that adds the missing header. The module sends the protected markup with `tag_handling=html`, the requested **Formality**, the glossary of **DeepL Glossary ID**, and the source and target language, and it retries a rate-limited request with an exponential backoff. An invalid token, an exhausted quota, an exceeded rate limit, and a glossary that does not cover the language pair each produce their own message. One request carries up to 4,000 characters.
+DeepL needs an API token and, because of its [CORS policy](#cors-and-proxies), a proxy that adds the missing header. The module sends the protected markup with `tag_handling=html`, the requested **Formality**, the glossary of **DeepL Glossary ID**, and the source and target language, and it retries a rate-limited request with an exponential backoff. An invalid token, an exhausted quota, an exceeded rate limit, and a glossary that does not cover the language pair each produce their own message. One request carries up to 4,000 characters.
 
 A [DeepL glossary](https://developers.deepl.com/docs/customize/managing-glossaries) fixes the translation of names and terms, which keeps the vocabulary of a world consistent across its journals, items, and actors. Create the glossary in your DeepL account, copy its identifier, and paste it into **DeepL Glossary ID**; an empty value translates without a glossary. The glossary must contain a dictionary for the source and target language pair of the translation, because DeepL answers `400` when it has none, and the module reports that case instead of a generic failure. The glossary identifier is not a secret: it is a UUID, and the account that owns the token must own the glossary.
 
@@ -222,13 +222,22 @@ With **Preserve HTML** enabled, MyMemory and Lingva receive only the text nodes 
 
 Select any text in a journal entry, an item description, or the chat, then press `Alt+T`. A dialog opens with the translation. The keybinding is configurable in Foundry's **Configure Controls** page. These translations are not persisted: closing the dialog discards them.
 
-## DeepL CORS proxy
+## CORS and proxies
 
-Because of DeepL's CORS policy, browsers block the translation responses. The module routes its DeepL requests through the proxy `https://deepl-api-proxy.stbaf.de/v2/translate?`, which adds the missing CORS header.
+A browser accepts a translation response only when it carries an `Access-Control-Allow-Origin` header. DeepL does not send that header to browser clients, so the module never calls `https://api-free.deepl.com/v2/translate` directly. MyMemory, Lingva, and LibreTranslate answer with the header, and Lingva and LibreTranslate let you move the request to an instance or a server you control:
 
-Your API key, the text you request to be translated, the glossary identifier, and the response pass through that proxy. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module, and a proxy of your own must forward the `glossary_id` parameter, or the translation runs without the glossary. The other providers do not use it: MyMemory, Lingva, and a LibreTranslate server answer with the CORS headers the browser needs, and a LibreTranslate server on the local network does not need them at all.
+| Provider       | CORS header        | Routing of the request                                                                                         |
+| -------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| MyMemory       | Sent by the API    | Fixed endpoint `https://api.mymemory.translated.net/get`, with no override in the module                       |
+| Lingva         | Sent by instances  | **Lingva Instances**: your own instance, or a proxy that exposes the Lingva API, listed before the public ones |
+| LibreTranslate | Sent by the server | **LibreTranslate Endpoint**: your server, or a proxy in front of it                                            |
+| DeepL          | Not sent           | **DeepL Proxy URL**: empty keeps the proxy of this module, `https://deepl-api-proxy.stbaf.de/v2/translate?`    |
 
-A request the browser blocks never reaches the provider: `fetch` rejects with `Failed to fetch`, without a status and without a response body. `network.ts` reports that rejection as an unreachable provider, so the dialog asks you to check the endpoint or the instances instead of claiming an unknown failure, and the browser console keeps the original cause. The same message covers an offline machine, a proxy that is down, a LibreTranslate server that is not running, and a firewall or an extension that blocks the request.
+A request the browser blocks never reaches the provider: `fetch` rejects with `Failed to fetch`, without a status and without a response body. `network.ts` reports that rejection as an unreachable provider, so the dialog asks you to check the endpoint or the instances instead of claiming an unknown failure, and the browser console keeps the original cause. The same message covers an offline machine, a proxy that is down, a LibreTranslate server that is not running, and a firewall or an extension that blocks the request. The CORS behaviour of MyMemory, Lingva, and LibreTranslate is not part of the automated checks; see [verification](wiki/verification.md).
+
+### DeepL proxy
+
+Your API key, the text you request to be translated, the glossary identifier, and the response pass through the proxy of DeepL. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module, and a proxy of your own must forward the `glossary_id` parameter, or the translation runs without the glossary.
 
 ## Development commands
 

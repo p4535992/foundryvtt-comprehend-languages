@@ -31,6 +31,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - LibreTranslate and DeepL receive the protected markup in their native HTML mode; a paragraph longer than the request limit is translated through its text nodes instead of being cut.
 - Document and folder names are translated with the provider selected in the world, not with DeepL only.
 - The DeepL proxy is configurable through **DeepL Proxy URL**; an empty value keeps the proxy of this module.
+- The README states how each provider resolves CORS: DeepL through its proxy, Lingva and LibreTranslate through the instance list or the endpoint, and MyMemory with its fixed endpoint.
 - Legacy `@Actor[...]` links are preserved verbatim instead of being rewritten to `@UUID[...]`, because the placeholders already protect them.
 - Fragments without text are kept as they are and are not sent to a provider.
 - The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
