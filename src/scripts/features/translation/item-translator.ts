@@ -8,6 +8,7 @@ import { hasTranslatableText } from "./html-text.ts";
 import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
 import type { TranslationSettings } from "./settings.ts";
+import { rememberTranslation } from "./translation-map.ts";
 import { notifyNothingToTranslate, runTranslation, translateWithSettings } from "./translation-run.ts";
 import type { Translator } from "./translator.ts";
 
@@ -66,6 +67,7 @@ export class ItemTranslator implements Translator<Item> {
     if (!translated) throw new Error("Foundry did not create the translated item.");
     await this.updateDescription(translated, description.path, translation);
     logger.info(`Created the translated item ${translated.name}.`);
+    await rememberTranslation(item, translated, settings.targetLanguage);
   }
 
   private async updateDescription(item: Item, path: ItemDescription["path"], translation: string) {

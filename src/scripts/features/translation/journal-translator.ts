@@ -10,6 +10,7 @@ import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
 import type { TranslationSettings } from "./settings.ts";
 import { delay } from "./timing.ts";
+import { rememberTranslation } from "./translation-map.ts";
 import { notifyNothingToTranslate, runTranslation, translateWithSettings } from "./translation-run.ts";
 import type { Translator } from "./translator.ts";
 
@@ -42,6 +43,26 @@ function pageCreateSource(page: JournalEntryPage) {
   const source: Partial<JournalEntryPage["_source"]> = foundry.utils.deepClone(page.toObject());
   delete source._id;
   return source;
+}
+
+/**
+ * Pair the pages of the original entry with the pages of its translation. The
+ * created entry keeps the order and the `sort` values of the pages it was
+ * created with, so the two collections list the same pages in the same order.
+ * @param entry Original journal entry.
+ * @param translated Translated journal entry.
+ * @returns Original page id to translated page id, empty when the two entries do not match.
+ */
+function pagePairs(entry: JournalEntry, translated: JournalEntry) {
+  const originals = [...entry.pages];
+  const copies = [...translated.pages];
+  if (originals.length !== copies.length) return {};
+  const pairs: Record<string, string> = {};
+  for (const [index, page] of originals.entries()) {
+    const copy = copies[index];
+    if (page.id && copy?.id) pairs[page.id] = copy.id;
+  }
+  return pairs;
 }
 
 /** Translate the journal entry opened in a sheet. */
@@ -86,7 +107,9 @@ export class JournalEntryTranslator implements Translator<JournalEntry> {
 
     const source = entryCreateSource(entry);
     const created = await JournalEntry.createDocuments([{ ...source, name, folder: folder?.id ?? null, pages }]);
-    logger.info(`Created the translated journal entry ${created[0]?.name ?? name}.`);
+    const translated = created[0];
+    logger.info(`Created the translated journal entry ${translated?.name ?? name}.`);
+    if (translated) await rememberTranslation(entry, translated, settings.targetLanguage, pagePairs(entry, translated));
   }
 
   private async translatePage(

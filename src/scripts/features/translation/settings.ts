@@ -23,6 +23,7 @@ export const TRANSLATION_SETTING_KEYS = Object.freeze({
   separateFolder: "separate-folder",
   translateFolderName: "translate-folder-name",
   translateDocumentNames: "translate-journal-name",
+  linkRedirect: "link-redirect",
   myMemoryEmail: "mymemory-email",
   lingvaInstances: "lingva-instances",
   libreTranslateEndpoint: "libretranslate-endpoint",
@@ -113,6 +114,7 @@ export interface TranslationSettings {
   separateFolder: boolean;
   translateFolderName: boolean;
   translateDocumentNames: boolean;
+  linkRedirect: boolean;
   myMemoryEmail: string;
   lingvaInstances: string[];
   libreTranslateEndpoint: string;
@@ -195,6 +197,7 @@ export function registerTranslationSettings() {
   registerBoolean(TRANSLATION_SETTING_KEYS.separateFolder, "SeparateFolder", false);
   registerBoolean(TRANSLATION_SETTING_KEYS.translateFolderName, "TranslateFolderName", false);
   registerBoolean(TRANSLATION_SETTING_KEYS.translateDocumentNames, "TranslateDocumentNames", false);
+  registerBoolean(TRANSLATION_SETTING_KEYS.linkRedirect, "LinkRedirect", true);
   registerString(TRANSLATION_SETTING_KEYS.myMemoryEmail, "MyMemoryEmail", "");
   registerString(TRANSLATION_SETTING_KEYS.lingvaInstances, "LingvaInstances", DEFAULT_LINGVA_INSTANCES);
   registerString(
@@ -256,6 +259,7 @@ export function readTranslationSettings(): TranslationSettings {
     separateFolder: readSetting(TRANSLATION_SETTING_KEYS.separateFolder, false),
     translateFolderName: readSetting(TRANSLATION_SETTING_KEYS.translateFolderName, false),
     translateDocumentNames: readSetting(TRANSLATION_SETTING_KEYS.translateDocumentNames, false),
+    linkRedirect: readSetting(TRANSLATION_SETTING_KEYS.linkRedirect, true),
     myMemoryEmail: readSetting(TRANSLATION_SETTING_KEYS.myMemoryEmail, ""),
     lingvaInstances: readInstances(readSetting(TRANSLATION_SETTING_KEYS.lingvaInstances, DEFAULT_LINGVA_INSTANCES)),
     libreTranslateEndpoint: readSetting(

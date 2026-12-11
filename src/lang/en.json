@@ -141,6 +141,10 @@
         "TranslateDocumentNames": {
           "Name": "Translate Document Names",
           "Hint": "Translate the names of journals, journal pages, and items, and omit the language prefix."
+        },
+        "LinkRedirect": {
+          "Name": "Open Translated Documents from Links",
+          "Hint": "A link to a journal entry, a journal page, an item, or an actor opens the translated copy of the target language when the world has one. The original documents are never changed, and a link stays on the original when no translation exists."
         }
       },
       "Providers": {

@@ -8,6 +8,7 @@ import { hasTranslatableText } from "./html-text.ts";
 import { determineFolder } from "./folders.ts";
 import { determineNewName } from "./naming.ts";
 import type { TranslationSettings } from "./settings.ts";
+import { rememberTranslation } from "./translation-map.ts";
 import { notifyNothingToTranslate, runTranslation, translateWithSettings } from "./translation-run.ts";
 import type { Translator } from "./translator.ts";
 
@@ -74,6 +75,7 @@ export class ActorTranslator implements Translator<Actor> {
     if (!translated) throw new Error("Foundry did not create the translated actor.");
     await this.updateBiography(translated, biography.path, translation);
     logger.info(`Created the translated actor ${translated.name}.`);
+    await rememberTranslation(actor, translated, settings.targetLanguage);
   }
 
   private async updateBiography(actor: Actor, path: ActorBiography["path"], translation: string) {

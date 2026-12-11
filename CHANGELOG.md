@@ -20,6 +20,9 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - A warning when every provider is disabled: the translate controls do nothing and the module asks for at least one enabled provider instead of sending a request nobody can answer.
 - `ChainProvider` and the `isReady()` and `shouldFallback(error)` methods of the `TranslationProvider` contract, which report whether an engine can receive a request and whether its failure belongs to the engine or to the configuration of the run.
 - Laboratory scenarios in the private Foundry laboratory, under `scenarios/modules/comprehend-languages/`, that verify the translation feature in a real Foundry 14 world.
+- A **Link Redirect** setting, on by default: a link to a journal entry, a journal page, an item, or an actor opens the translated copy of the target language when the world has one. The module points the rendered link to the copy, so the stored content keeps its original links and removing the module leaves every link on the original.
+- `translation-map.ts` records the copy of every document translated from this version on, with the page pairs of a journal entry, and forgets a copy that is deleted.
+- `link-redirect.ts` redirects the `data-uuid` of the document links of every rendered application and chat message, and leaves a link on the original for a language without a copy.
 
 ### Changed
 

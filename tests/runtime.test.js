@@ -101,6 +101,7 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "separate-folder" },
       { namespace: MODULE_ID, key: "translate-folder-name" },
       { namespace: MODULE_ID, key: "translate-journal-name" },
+      { namespace: MODULE_ID, key: "link-redirect" },
       { namespace: MODULE_ID, key: "mymemory-email" },
       { namespace: MODULE_ID, key: "lingva-instances" },
       { namespace: MODULE_ID, key: "libretranslate-endpoint" },
@@ -117,6 +118,7 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "libretranslate-priority" },
       { namespace: MODULE_ID, key: "deepl-enabled" },
       { namespace: MODULE_ID, key: "deepl-priority" },
+      { namespace: MODULE_ID, key: "translation-map" },
     ],
   );
   assert.deepEqual(registeredKeybindings, [{ namespace: MODULE_ID, action: "translate-highlighted-text" }]);

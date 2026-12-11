@@ -31,6 +31,7 @@ The current module and package version is **14.0.0**. The manifest requires Foun
 - Report a world without any enabled provider with a warning instead of a request nobody can answer.
 - Keep HTML formatting, document links, and inline rolls: `@UUID[...]`, `@Actor[...]`, and `[[/r 2d6]]` are protected before the request and restored afterwards.
 - Replace the original text in place, or create a translated copy named `<LANG>_<name>`.
+- Open the translated copy from a link: a link to a journal entry, a journal page, an item, or an actor opens the copy of the target language when the world has one, while the stored content keeps its original links.
 - Collect translated documents in their own folder, optionally translating the folder name too.
 - Choose the source and target language, the provider settings, the formality of the DeepL translation, and the DeepL glossary applied to it.
 - Report an exceeded quota, an exhausted daily limit, an invalid token, an unreachable provider, and rate limiting with their own messages.
@@ -122,7 +123,7 @@ When every provider is disabled, the translate controls do nothing: the module o
 
 ### Where the settings live
 
-The twenty-five settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options. The enabled state and the priority of a provider are managed in the tabs of the module window, so they stay out of this page:
+The twenty-six settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options. The enabled state and the priority of a provider are managed in the tabs of the module window, so they stay out of this page:
 
 ![Module settings page](wiki/img/settings.png)
 
@@ -139,6 +140,7 @@ The settings are stored per world and keep the keys of the previous releases, so
 | Separate Folder         | `separate-folder`         | off                                                      | Store translated documents in their own folder.                                                                                        |
 | Translate Folder Name   | `translate-folder-name`   | off                                                      | Translate the name of the new folder instead of prefixing it.                                                                          |
 | Translate Journal Name  | `translate-journal-name`  | off                                                      | Translate the names of journals, journal pages, and items instead of prefixing them.                                                   |
+| Link Redirect           | `link-redirect`           | on                                                       | Open the translated copy of a linked document when the world has one for the target language.                                          |
 | MyMemory E-mail         | `mymemory-email`          | empty                                                    | Address sent to MyMemory to extend its free daily quota.                                                                               |
 | Lingva Instances        | `lingva-instances`        | `https://lingva.ml,https://translate.plausibility.cloud` | Base URLs tried in order until one answers.                                                                                            |
 | LibreTranslate Endpoint | `libretranslate-endpoint` | `http://localhost:5000/translate`                        | Full URL of the `/translate` endpoint.                                                                                                 |
@@ -217,6 +219,18 @@ Before a request, every Foundry expression is replaced by a neutral placeholder 
 - inline rolls and chat commands such as `[[/r 2d6+3 # danni]]` and `[[1d20]]`.
 
 With **Preserve HTML** enabled, MyMemory and Lingva receive only the text nodes of the content: the tags, the Foundry classes (`secret`, `content-link`, `inline-roll`), and the `data-*` attributes are never sent. The text inside `script`, `style`, `code`, `pre`, `.inline-roll`, and `[data-formula]` elements is skipped, and the spaces around an inline tag are kept, because the Foundry editor relies on them. LibreTranslate and DeepL receive the protected markup with their native HTML mode. A paragraph longer than the request limit of the provider is translated through its text nodes, so cutting it cannot break a tag.
+
+### Links to a translated document
+
+The links of a document are written for the original text, and the module never rewrites the stored content. When the world has a translation of a linked document for the target language, the module points the rendered link to the copy instead, so the table of contents of an imported adventure opens the translated chapters. The **Link Redirect** setting, on by default, switches that behaviour off.
+
+- a link to a journal entry opens the translated entry, a link to a journal page opens the translated page, and a link to an item or an actor opens the translated document;
+- the original document and its HTML are never changed, so removing the module leaves every link on the original;
+- a translation created later is picked up at the next render, without any further step;
+- changing **Target Language** switches the links to the copy of the new language, and a language without a copy leaves the link on the original;
+- a deleted copy is forgotten, and its links fall back to the original.
+
+The record of the translations is the `translation-map` world setting, which has no field in the settings page: it is not a preference but the list of the copies the world owns, and it is written when a translation is created from this version on. The copies of an older release are not in that list, so translate the document again to link its copy. The label of a redirected link keeps the text of the original document, and dragging the link copies the UUID of the original.
 
 ### Hotkey translation of selected text
 
@@ -305,6 +319,8 @@ src/
       journal-translator.ts   Journal entry translation
       item-translator.ts      Item description translation
       actor-translator.ts     Actor biography translation
+      translation-map.ts      Record of the translated copies of the world
+      link-redirect.ts        Links that open the translated copy
       selection-translator.ts Selected text translation
       header-controls.ts      Sheet control and keybinding registration
 build/                        TypeScript development, build, and release scripts
@@ -327,7 +343,7 @@ await api.openSettings();
 
 ## Testing and quality
 
-`npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling, the four provider engines, the Foundry placeholders, the chunker, the translation pipeline, and the translation error mapping.
+`npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling, the four provider engines, the Foundry placeholders, the chunker, the translation pipeline, the translation error mapping, the record of the translated copies, and the link redirect.
 
 `npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with the provider you actually use before publishing.
 

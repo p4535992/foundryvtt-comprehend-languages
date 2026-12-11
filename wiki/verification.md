@@ -55,7 +55,7 @@ On 2026-12-11 both scenarios were re-run from the laboratory directory after the
 `comprehend_languages` verified:
 
 - the API readiness and the installed version;
-- the twenty-five world settings with their scope, type, default value, and localized label and hint;
+- the world settings with their scope, type, default value, and localized label and hint;
 - the `Alt+T` keybinding and the localized `Translate` label;
 - the translate control on journal entry, item, and actor sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
 - the DeepL token dialog opened by the control when the DeepL provider has no token;
@@ -75,7 +75,7 @@ The runs left the world unchanged: the temporary journals were deleted and every
 
 ### Provider tabs and translation chain
 
-On 2026-12-11 the new settings window was checked by hand in the same laboratory world (Foundry 14.371, `lab-dnd5e`, module 14.0.0 copied from `dist`, GM user `Gamemaster`, Chromium from the lab). The world registered 26 settings: the 25 translation settings of the module, of which 18 are visible in Foundry's settings page, and the client `debug` setting; the eight `enabled` and `priority` keys stay hidden from that page, and `provider-chain` is visible.
+On 2026-12-11 the new settings window was checked by hand in the same laboratory world (Foundry 14.371, `lab-dnd5e`, module 14.0.0 copied from `dist`, GM user `Gamemaster`, Chromium from the lab). The world registered 26 settings: the 25 translation settings of the module, of which 18 are visible in Foundry's settings page, and the client `debug` setting; the eight `enabled` and `priority` keys stay hidden from that page, and `provider-chain` is visible. The link redirect of the next section adds two more: the visible `link-redirect` and the hidden `translation-map`.
 
 The window rendered the four providers as tabs with `role="tab"` and `aria-selected`, and pressing the DeepL tab wrote `provider` = `deepl`. The MyMemory panel showed `Enabled` checked and `Priority` = `1`, whose label reads `Priority (Used only for the translation chain when enabled.)` with the note in italic; the DeepL panel showed `Priority` = `4`, the formality buttons, the glossary field, and the status `Token missing`. Checking `provider-chain` wrote `true` and the order list showed MyMemory 1, Lingva 2, LibreTranslate 3, DeepL 4. Clearing the four `enabled` checkboxes wrote `false` to each key, set every tab status to `Disabled`, and replaced the order with the warning "No provider is enabled, so the translate buttons do nothing. Enable at least one provider in its tab." The run restored the defaults (all providers enabled, chain off, `provider` = `mymemory`) before the server was stopped.
 
@@ -84,6 +84,26 @@ That check found a real defect: `providerStatus()` asked for `Application.Provid
 The screenshots of the README (`wiki/img/settings-providers.png`, `settings-providers-deepl.png`, `settings-chain.png`, `settings-chain-empty.png`) come from this run. They are rendered at 520 px from the real window; the browser of the lab runs at a device scale factor of 0.8, so the captured pixels were resampled by 1.25 to the width of the earlier screenshots. The four images were captured again on 2026-12-11, after the note of the priority label was added, so they show the current label.
 
 What this check does not cover: no translation request was sent, so the fallback across providers, the `NoProvider` dialog, and the exhausted-provider memo of a real run remain verified by the unit tests only; the GM-only visibility was not checked with a player session; and this manual check did not run the two laboratory scenarios, which the re-run described above covers.
+
+### Link redirect
+
+On 2026-12-11 the link redirect was verified in the same laboratory world (Foundry 14.371, `lab-dnd5e`, module built from `dist`, GM user `Gamemaster`). The MyMemory endpoint was stubbed in the page, so the run did not depend on the network; the translation pipeline itself is covered by the sections above.
+
+The run created a journal entry with one page, translated it from the sheet header, and read the record of the translations and the rendered links of a second journal entry:
+
+- the world registered the new `link-redirect` setting with the value `true` and the empty `translation-map` setting;
+- after the translation the map held `JournalEntry.<original>` → `DE` → `{ uuid: JournalEntry.<copy>, pages: { <original page id>: <copy page id> } }`;
+- the stored content of the linking page kept `@UUID[JournalEntry.<original>]` and `@UUID[JournalEntry.<original>.JournalEntryPage.<page>]`, while the rendered links carried the UUID of the copy and of its page;
+- a click on the rendered link opened `DE_<name>`, the translated copy;
+- the same held for an item and for an actor: the map recorded `Item.<original>` and `Actor.<original>`, and the links of a page pointing to them opened the copies;
+- a chat message with a link to the translated item rendered the UUID of the copy;
+- with `link-redirect` = `false` the links stayed on the originals, and setting it back to `true` redirected them again;
+- with `target-language` = `IT`, a language without a copy, the links stayed on the originals;
+- deleting the copy emptied the map through the `deleteJournalEntry` hook, and the links of the next render pointed to the original again.
+
+The run left the world unchanged: the test journals, items, actors, and the chat message were deleted, the map was reset to `{}`, and the settings were restored (`provider` = `mymemory`, `target-language` = `DE`, `link-redirect` = `true`, chain off, four providers enabled). The browser console reported no error and two warnings, both from the deprecated `renderChatMessage` hook of the dnd5e system.
+
+What this check does not cover: the label of a redirected link keeps the text of the original document and dragging it copies the original UUID, because the module rewrites the `data-uuid` of the rendered link only; the redirect was not checked with a player session; and the copies created by an older release are not in the map, so their links stay on the original until the document is translated again.
 
 ### Actor biography run
 
