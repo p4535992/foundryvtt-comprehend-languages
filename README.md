@@ -15,10 +15,6 @@ Comprehend Languages translates Foundry VTT journal entries, item descriptions, 
 
 The module was created with [PDF to Foundry](https://gitlab.com/fryguy1013/pdftofoundry) in mind: it turns imported English adventure text into the GM's language while keeping the HTML formatting of the source, the document links, and the inline rolls.
 
-The current module and package version is **14.0.0**. The manifest requires Foundry VTT v14, the generation the module is verified on. See [verification](wiki/verification.md) for the automated checks.
-
-> This module is under maintenance. Bug fixes are welcome, new features are not planned.
-
 ## Features
 
 - Translate a journal entry, including all its pages, from the sheet header. The control is visible to the GM only.
