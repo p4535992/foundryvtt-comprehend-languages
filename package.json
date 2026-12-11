@@ -1,6 +1,6 @@
 {
   "name": "comprehend-languages",
-  "version": "14.0.0",
+  "version": "14.0.1",
   "description": "Translate Foundry VTT journal entries, item descriptions, and actor biographies with the DeepL API.",
   "private": true,
   "type": "module",

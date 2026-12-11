@@ -4,6 +4,16 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [14.0.1] - 2026-12-11
+
+### Changed
+
+- A translated copy is named `<original name>_<LANG>` instead of `<LANG>_<original name>`, and the separate folder follows the same rule, so the copies of one language sort by the original name next to the document they translate instead of grouping under the language code.
+
+### Fixed
+
+- The links of a translated copy open the copies of the language of that copy: `pippo_en` keeps pointing at the English journals even when the target language of the world is another one, while a document that is not a copy keeps using the target language.
+
 ## [14.0.0] - 2026-12-11
 
 ### Added
@@ -57,8 +67,6 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - Legacy `@Actor[...]` links are preserved verbatim instead of being rewritten to `@UUID[...]`, because the placeholders already protect them.
 - Fragments without text are kept as they are and are not sent to a provider.
 - The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
-- A translated copy is named `<original name>_<LANG>` instead of `<LANG>_<original name>`, and the separate folder follows the same rule, so the copies of one language sort by the original name next to the document they translate instead of grouping under the language code.
-- The links of a translated copy open the copies of the language of that copy: `pippo_en` keeps pointing at the English journals even when the target language of the world is another one, while a document that is not a copy keeps using the target language.
 
 ### Removed
 

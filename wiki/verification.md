@@ -1,5 +1,15 @@
 # Verification
 
+## Version 14.0.1
+
+Version 14.0.1 changes the name of a translated copy and the language of the links inside it. It adds no runtime dependency and changes no setting key, so the validation of 14.0.0 still applies.
+
+### Copy naming and link language
+
+The language code of a translated copy moved from the front to the end of the name (`<name>_DE` instead of `DE_<name>`), for the copies and for the separate folder, so the copies of one language sort by the original name. The link redirect also resolves the links of a rendered copy in the language of that copy, instead of always using the target language of the world.
+
+Both changes came after the laboratory run of 14.0.0, which recorded the copies as `DE_<name>` and verified the redirect from an original document only. They are covered by the Node suites: the name of the copy and of the separate folder, the language read from the record of the copies, the redirect of a link inside a copy, and the link that stays on the original when the language of the copy has no translation. A laboratory run must still confirm in a real world that a copy is created as `<name>_DE`, that its folder is `<folder>_DE`, and that a link inside `pippo_en` opens the English copy.
+
 ## Version 14.0.0
 
 Version 14.0.0 moves the module to the TypeScript and Vite toolchain and ports the DeepL translation feature to the Foundry v14 APIs. It adds the ModuleApi readiness and settings contract, explicit identity constants, native Foundry 14 queries, the opt-in SocketlibProxy, and the translate control, keybinding, and dialogs of the translation feature. Development dependencies are pinned in package.json and resolved in the committed package-lock.json; use npm ci for reproducible installations.
@@ -131,12 +141,6 @@ DeepL re-tags inline markup: in the second paragraph the closing `</span>` moved
 ### Module API translation
 
 `api.translate()` and `api.translateText()`, and the per-provider token check they share with the sheet control, were added after the laboratory run of this release. They are covered by the Node suites only: the resolution of a document UUID and of a journal page UUID, the Gamemaster requirement, a UUID the module does not translate, an unsupported target language, the missing key of the selected provider, a world without an enabled provider, the in-place update, the created copy with its record in the translation map, a document without text, and a text fragment. The suites run with **Preserve HTML** off, because translating an HTML fragment needs the browser document; the HTML path and the Microsoft key fix therefore still need a laboratory run before the API is used in a world.
-
-### Copy naming and link language
-
-The language code of a translated copy moved from the front to the end of the name (`<name>_DE` instead of `DE_<name>`), for the copies and for the separate folder, so the copies of one language sort by the original name. The link redirect also resolves the links of a rendered copy in the language of that copy, instead of always using the target language of the world.
-
-Both changes came after the laboratory run of this release, which recorded the copies as `DE_<name>` and verified the redirect from an original document only. They are covered by the Node suites: the name of the copy and of the separate folder, the language read from the record of the copies, the redirect of a link inside a copy, and the link that stays on the original when the language of the copy has no translation. A laboratory run must still confirm in a real world that a copy is created as `<name>_DE`, that its folder is `<folder>_DE`, and that a link inside `pippo_en` opens the English copy.
 
 ## Maintaining the verification record
 
