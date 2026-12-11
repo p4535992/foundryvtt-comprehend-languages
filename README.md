@@ -9,6 +9,9 @@
 [![Vite](https://img.shields.io/badge/build-Vite-646cff)](https://vite.dev/guide/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
+
+### If you want to buy me a coffee [![alt-text](https://img.shields.io/badge/-Patreon-%23ff424d?style=for-the-badge)](https://www.patreon.com/p4535992)
+
 ## Summary
 
 Comprehend Languages translates Foundry VTT journal entries, item descriptions, and actor biographies with a translation provider of your choice: [MyMemory](https://mymemory.translated.net/), [Lingva](https://github.com/thedaviddelta/lingva-translate), [LibreTranslate](https://libretranslate.com/), the [DeepL API](https://www.deepl.com/pro#developer), or [Microsoft Translator](https://learn.microsoft.com/en-us/azure/ai-services/translator/). A GM opens a journal entry, an item, or an actor, uses the translate control in the sheet header, and the module writes the translation in place or into a new document named `<original name>_<LANG>`.
