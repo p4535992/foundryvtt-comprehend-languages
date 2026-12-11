@@ -1,7 +1,7 @@
 {
   "id": "comprehend-languages",
   "title": "Comprehend Languages",
-  "description": "Comprehend Languages translates Foundry journal entries, item descriptions, and actor biographies with DeepL, LibreTranslate, Lingva, or MyMemory, keeping the HTML, the document links, and the inline rolls intact. A new document is created with the translated text.",
+  "description": "Comprehend Languages translates Foundry journal entries, item descriptions, and actor biographies with DeepL, Microsoft Translator, LibreTranslate, Lingva, or MyMemory, keeping the HTML, the document links, and the inline rolls intact. A new document is created with the translated text.",
   "version": "14.0.0",
   "compatibility": {
     "minimum": "14",

@@ -109,6 +109,9 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "deepl-token" },
       { namespace: MODULE_ID, key: "deepl-proxy-url" },
       { namespace: MODULE_ID, key: "deepl-glossary-id" },
+      { namespace: MODULE_ID, key: "microsoft-token" },
+      { namespace: MODULE_ID, key: "microsoft-region" },
+      { namespace: MODULE_ID, key: "microsoft-proxy-url" },
       { namespace: MODULE_ID, key: "provider-chain" },
       { namespace: MODULE_ID, key: "mymemory-enabled" },
       { namespace: MODULE_ID, key: "mymemory-priority" },
@@ -118,6 +121,8 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "libretranslate-priority" },
       { namespace: MODULE_ID, key: "deepl-enabled" },
       { namespace: MODULE_ID, key: "deepl-priority" },
+      { namespace: MODULE_ID, key: "microsoft-enabled" },
+      { namespace: MODULE_ID, key: "microsoft-priority" },
       { namespace: MODULE_ID, key: "translation-map" },
     ],
   );
@@ -332,11 +337,11 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(context.canSelectProvider, true);
   assert.deepEqual(
     context.providers.map((provider) => provider.id),
-    ["mymemory", "lingva", "libretranslate", "deepl"],
+    ["mymemory", "lingva", "libretranslate", "deepl", "microsoft"],
   );
   assert.deepEqual(
     context.providers.map((provider) => provider.active),
-    [true, false, false, false],
+    [true, false, false, false, false],
   );
   assert.equal(ModuleSettingsApplication.DEFAULT_OPTIONS.id, `${MODULE_ID}-settings`);
   assert.equal(ModuleSettingsApplication.PARTS.content.template, `${MODULE_PATH}/templates/module-settings.hbs`);
@@ -378,7 +383,7 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(context.chain.enabled, false);
   assert.deepEqual(
     context.chain.order.map((provider) => provider.id),
-    ["mymemory", "lingva", "libretranslate", "deepl"],
+    ["mymemory", "lingva", "libretranslate", "deepl", "microsoft"],
   );
   assert.equal(context.labels.chainTitle, translationKey("Application.Chain.Title"));
   assert.equal(context.labels.chainLabel, translationKey("Application.Chain.Label"));
@@ -409,7 +414,7 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(configured.activeProvider.status, translationKey("Application.Providers.Ready"));
   assert.deepEqual(
     configured.providers.map((provider) => provider.active),
-    [false, false, false, true],
+    [false, false, false, true, false],
   );
   assert.equal(configured.activeProvider.fields[0].checked, true);
   assert.deepEqual(
@@ -431,7 +436,7 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(configured.activeProvider.fields[5].value, "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
   assert.deepEqual(
     configured.chain.order.map((provider) => provider.id),
-    ["deepl", "mymemory", "lingva", "libretranslate"],
+    ["deepl", "mymemory", "lingva", "libretranslate", "microsoft"],
   );
 
   stored["deepl-enabled"] = false;
@@ -439,21 +444,40 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(disabled.activeProvider.status, translationKey("Application.Providers.Disabled"));
   assert.deepEqual(
     disabled.chain.order.map((provider) => provider.id),
-    ["mymemory", "lingva", "libretranslate"],
+    ["mymemory", "lingva", "libretranslate", "microsoft"],
   );
   stored["deepl-enabled"] = true;
 
+  await application.selectProviderById("microsoft");
+  const microsoft = await application._prepareContext({});
+  assert.deepEqual(
+    microsoft.activeProvider.fields.map((field) => field.key),
+    ["microsoft-enabled", "microsoft-priority", "microsoft-token", "microsoft-region", "microsoft-proxy-url"],
+  );
+  assert.equal(microsoft.activeProvider.fields[2].type, "password");
+  assert.equal(microsoft.activeProvider.status, translationKey("Application.Providers.TokenMissing"));
+  stored["microsoft-token"] = "key";
+  assert.equal(
+    (await application._prepareContext({})).activeProvider.status,
+    translationKey("Application.Providers.Ready"),
+  );
+  delete stored["microsoft-token"];
+
   const docs = {};
-  for (const provider of ["mymemory", "lingva", "libretranslate", "deepl"]) {
+  for (const provider of ["mymemory", "lingva", "libretranslate", "deepl", "microsoft"]) {
     await application.selectProviderById(provider);
     docs[provider] = (await application._prepareContext({})).activeProvider.docsUrl;
   }
-  assert.equal(new Set(Object.values(docs)).size, 4);
+  assert.equal(new Set(Object.values(docs)).size, 5);
   assert.ok(
     Object.values(docs).every((url) => url.startsWith("https://")),
     JSON.stringify(docs),
   );
   assert.equal(docs.deepl, "https://developers.deepl.com/docs");
+  assert.equal(
+    docs.microsoft,
+    "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/reference/v3/translate",
+  );
 
   await application.updateSetting("deepl-token", "rotated");
   assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "deepl-token", value: "rotated" });

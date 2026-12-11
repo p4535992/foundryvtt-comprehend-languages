@@ -12,6 +12,7 @@ import {
   TranslationError,
 } from "../src/scripts/features/translation/errors.ts";
 import { protectFoundrySyntax, restoreFoundrySyntax } from "../src/scripts/features/translation/foundry-sanitizer.ts";
+import { MICROSOFT_ENDPOINT, microsoftLanguage } from "../src/scripts/features/translation/microsoft-client.ts";
 import {
   ChainProvider,
   resetExhaustedProviders,
@@ -19,6 +20,7 @@ import {
 import { DeepLProvider } from "../src/scripts/features/translation/providers/deepl-provider.ts";
 import { LibreTranslateProvider } from "../src/scripts/features/translation/providers/libretranslate-provider.ts";
 import { LingvaProvider } from "../src/scripts/features/translation/providers/lingva-provider.ts";
+import { MicrosoftProvider } from "../src/scripts/features/translation/providers/microsoft-provider.ts";
 import { MyMemoryProvider } from "../src/scripts/features/translation/providers/mymemory-provider.ts";
 import {
   createProvider,
@@ -45,6 +47,7 @@ function preferences(overrides = {}) {
     lingva: { enabled: true, priority: 2 },
     libretranslate: { enabled: true, priority: 3 },
     deepl: { enabled: true, priority: 4 },
+    microsoft: { enabled: true, priority: 5 },
     ...overrides,
   };
 }
@@ -67,6 +70,9 @@ function settings(overrides = {}) {
     deepLToken: "",
     deepLProxyUrl: "",
     deepLGlossaryId: "",
+    microsoftToken: "",
+    microsoftRegion: "",
+    microsoftProxyUrl: "",
     providerChain: false,
     providers: preferences(),
     ...overrides,
@@ -297,22 +303,102 @@ test("sends no glossary when the provider has none", async (t) => {
   assert.equal(new URL(request).searchParams.get("glossary_id"), null);
 });
 
+test("posts the protected markup to Microsoft Translator", async (t) => {
+  let request;
+  stubFetch(t, async (url, init) => {
+    request = { url: String(url), init };
+    return jsonResponse([{ translations: [{ text: "Ciao", to: "it" }] }]);
+  });
+
+  const provider = new MicrosoftProvider({ token: "key", region: "westeurope" });
+  const translated = await provider.translate({ text: "<p>Hello</p>", targetLang: "IT", sourceLang: "en" });
+
+  const url = new URL(request.url);
+  const query = url.searchParams;
+  assert.equal(`${url.origin}${url.pathname}`, MICROSOFT_ENDPOINT);
+  assert.equal(query.get("api-version"), "3.0");
+  assert.equal(query.get("to"), "it");
+  assert.equal(query.get("from"), "en");
+  assert.equal(query.get("textType"), "html");
+  assert.equal(request.init.method, "POST");
+  assert.equal(request.init.headers["Ocp-Apim-Subscription-Key"], "key");
+  assert.equal(request.init.headers["Ocp-Apim-Subscription-Region"], "westeurope");
+  assert.deepEqual(JSON.parse(request.init.body), [{ Text: "<p>Hello</p>" }]);
+  assert.equal(translated, "Ciao");
+  assert.equal(provider.supportsNativeHtml, true);
+});
+
+test("leaves the source language and the region out when the provider has none", async (t) => {
+  let request;
+  stubFetch(t, async (url, init) => {
+    request = { url: String(url), init };
+    return jsonResponse([{ translations: [{ text: "Ciao" }] }]);
+  });
+
+  await new MicrosoftProvider({ token: "key" }).translate({
+    text: "Hello",
+    targetLang: "ZH",
+    sourceLang: "auto",
+    isHtml: false,
+  });
+
+  const query = new URL(request.url).searchParams;
+  assert.equal(query.get("to"), "zh-Hans");
+  assert.equal(query.get("from"), null);
+  assert.equal(query.get("textType"), null);
+  assert.equal(request.init.headers["Ocp-Apim-Subscription-Region"], undefined);
+});
+
+test("converts the stored language codes to the Microsoft ones", () => {
+  assert.equal(microsoftLanguage("IT"), "it");
+  assert.equal(microsoftLanguage("de"), "de");
+  assert.equal(microsoftLanguage("ZH"), "zh-Hans");
+});
+
+test("maps the Microsoft Translator failures to typed errors", async (t) => {
+  let respond = () => new Response("", { status: 401 });
+  stubFetch(t, async () => respond());
+
+  const provider = new MicrosoftProvider({ token: "key" });
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), InvalidTokenError);
+
+  respond = () => jsonResponse({ error: { code: 403001 } }, 403);
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), QuotaExceededError);
+
+  respond = () => jsonResponse({ error: { code: 403000 } }, 403);
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), InvalidTokenError);
+
+  respond = () => new Response("", { status: 400 });
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), TranslationError);
+
+  respond = () => jsonResponse([{ translations: [] }]);
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), TranslationError);
+
+  respond = () => new Response("", { status: 429 });
+  await assert.rejects(provider.translate({ text: "Hello", targetLang: "IT" }), TooManyRequestsError);
+});
+
 test("builds the engine selected in the settings", () => {
   assert.equal(createProvider(settings({ provider: "mymemory" })).id, "mymemory");
   assert.equal(createProvider(settings({ provider: "lingva" })).id, "lingva");
   assert.equal(createProvider(settings({ provider: "libretranslate" })).id, "libretranslate");
   assert.equal(createProvider(settings({ provider: "deepl" })).id, "deepl");
+  assert.equal(createProvider(settings({ provider: "microsoft" })).id, "microsoft");
 });
 
 test("reports the readiness and the fallback of every provider", () => {
   assert.equal(new DeepLProvider({ token: "" }).isReady(), false);
   assert.equal(new DeepLProvider({ token: "token" }).isReady(), true);
+  assert.equal(new MicrosoftProvider({ token: "" }).isReady(), false);
+  assert.equal(new MicrosoftProvider({ token: "key" }).isReady(), true);
   assert.equal(new MyMemoryProvider().isReady(), true);
   assert.equal(new LingvaProvider().isReady(), true);
   assert.equal(new LibreTranslateProvider().isReady(), true);
 
   assert.equal(new DeepLProvider({ token: "token" }).shouldFallback(new QuotaExceededError()), true);
   assert.equal(new DeepLProvider({ token: "token" }).shouldFallback(new GlossaryError()), false);
+  assert.equal(new MicrosoftProvider({ token: "key" }).shouldFallback(new QuotaExceededError()), true);
+  assert.equal(new MicrosoftProvider({ token: "key" }).shouldFallback(new TranslationError("boom")), false);
   assert.equal(new MyMemoryProvider().shouldFallback(new DailyLimitError()), true);
   assert.equal(new MyMemoryProvider().shouldFallback(new TranslationError("boom")), false);
 });
@@ -372,7 +458,7 @@ test("keeps the provider list order when two providers share a priority", () => 
     }),
   );
 
-  assert.deepEqual(ordered, ["mymemory", "lingva", "deepl"]);
+  assert.deepEqual(ordered, ["mymemory", "lingva", "deepl", "microsoft"]);
 });
 
 test("hands the request to the next provider when the quota is exhausted", async (t) => {
@@ -443,6 +529,7 @@ test("reports no provider when every provider is disabled", () => {
     lingva: { enabled: false, priority: 2 },
     libretranslate: { enabled: false, priority: 3 },
     deepl: { enabled: false, priority: 4 },
+    microsoft: { enabled: false, priority: 5 },
   };
 
   assert.throws(() => createProvider(settings({ providerChain: true, providers: disabled })), NoProviderEnabledError);

@@ -31,6 +31,9 @@ export const TRANSLATION_SETTING_KEYS = Object.freeze({
   deepLToken: "deepl-token",
   deepLProxyUrl: "deepl-proxy-url",
   deepLGlossaryId: "deepl-glossary-id",
+  microsoftToken: "microsoft-token",
+  microsoftRegion: "microsoft-region",
+  microsoftProxyUrl: "microsoft-proxy-url",
   providerChain: "provider-chain",
 });
 
@@ -122,6 +125,9 @@ export interface TranslationSettings {
   deepLToken: string;
   deepLProxyUrl: string;
   deepLGlossaryId: string;
+  microsoftToken: string;
+  microsoftRegion: string;
+  microsoftProxyUrl: string;
   providerChain: boolean;
   providers: Record<ProviderId, ProviderPreference>;
 }
@@ -209,6 +215,9 @@ export function registerTranslationSettings() {
   registerString(TRANSLATION_SETTING_KEYS.deepLToken, "DeepLToken", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLProxyUrl, "DeepLProxyUrl", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLGlossaryId, "DeepLGlossaryId", "");
+  registerString(TRANSLATION_SETTING_KEYS.microsoftToken, "MicrosoftToken", "");
+  registerString(TRANSLATION_SETTING_KEYS.microsoftRegion, "MicrosoftRegion", "");
+  registerString(TRANSLATION_SETTING_KEYS.microsoftProxyUrl, "MicrosoftProxyUrl", "");
   registerBoolean(TRANSLATION_SETTING_KEYS.providerChain, "ProviderChain", false);
   for (const [index, provider] of PROVIDER_IDS.entries()) {
     registerBoolean(providerSettingKey(provider, "enabled"), "ProviderEnabled", true, false);
@@ -270,6 +279,9 @@ export function readTranslationSettings(): TranslationSettings {
     deepLToken: readSetting(TRANSLATION_SETTING_KEYS.deepLToken, ""),
     deepLProxyUrl: readSetting(TRANSLATION_SETTING_KEYS.deepLProxyUrl, ""),
     deepLGlossaryId: readSetting(TRANSLATION_SETTING_KEYS.deepLGlossaryId, ""),
+    microsoftToken: readSetting(TRANSLATION_SETTING_KEYS.microsoftToken, ""),
+    microsoftRegion: readSetting(TRANSLATION_SETTING_KEYS.microsoftRegion, ""),
+    microsoftProxyUrl: readSetting(TRANSLATION_SETTING_KEYS.microsoftProxyUrl, ""),
     providerChain: Boolean(readSetting(TRANSLATION_SETTING_KEYS.providerChain, false)),
     providers: readProviderPreferences(),
   };

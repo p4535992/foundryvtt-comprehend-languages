@@ -9,6 +9,7 @@ import { ChainProvider } from "./chain-provider.ts";
 import { DeepLProvider } from "./deepl-provider.ts";
 import { LibreTranslateProvider } from "./libretranslate-provider.ts";
 import { LingvaProvider } from "./lingva-provider.ts";
+import { MicrosoftProvider } from "./microsoft-provider.ts";
 import { MyMemoryProvider } from "./mymemory-provider.ts";
 import { PROVIDER_IDS, type ProviderId, type TranslationProvider } from "./provider.ts";
 
@@ -30,6 +31,13 @@ export function createProviderInstance(provider: ProviderId, settings: Translati
       proxyUrl: settings.deepLProxyUrl,
       formality: settings.formality,
       glossaryId: settings.deepLGlossaryId,
+    });
+  }
+  if (provider === "microsoft") {
+    return new MicrosoftProvider({
+      token: settings.microsoftToken,
+      region: settings.microsoftRegion,
+      proxyUrl: settings.microsoftProxyUrl,
     });
   }
   if (provider === "lingva") return new LingvaProvider({ instances: settings.lingvaInstances });

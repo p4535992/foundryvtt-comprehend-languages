@@ -34,8 +34,9 @@ function providerStatus(provider: ProviderId, settings: TranslationSettings) {
   if (!settings.providers[provider].enabled) {
     return game.i18n.localize(translationKey("Application.Providers.Disabled"));
   }
-  if (provider === "deepl") {
-    const key = settings.deepLToken ? "Application.Providers.Ready" : "Application.Providers.TokenMissing";
+  if (provider === "deepl" || provider === "microsoft") {
+    const token = provider === "deepl" ? settings.deepLToken : settings.microsoftToken;
+    const key = token ? "Application.Providers.Ready" : "Application.Providers.TokenMissing";
     return game.i18n.localize(translationKey(key));
   }
   if (provider === "libretranslate") {
@@ -126,6 +127,12 @@ const PROVIDER_FIELDS: Record<ProviderId, readonly ProviderFieldDefinition[]> = 
     },
     { key: TRANSLATION_SETTING_KEYS.deepLGlossaryId, name: "DeepLGlossaryId", type: "text" },
   ],
+  microsoft: [
+    ...providerPreferenceFields("microsoft"),
+    { key: TRANSLATION_SETTING_KEYS.microsoftToken, name: "MicrosoftToken", type: "password" },
+    { key: TRANSLATION_SETTING_KEYS.microsoftRegion, name: "MicrosoftRegion", type: "text" },
+    { key: TRANSLATION_SETTING_KEYS.microsoftProxyUrl, name: "MicrosoftProxyUrl", type: "text" },
+  ],
 };
 
 /**
@@ -138,6 +145,7 @@ const PROVIDER_DOCS: Record<ProviderId, string> = {
   lingva: "https://github.com/thedaviddelta/lingva-translate#instances",
   libretranslate: "https://libretranslate.com/docs/",
   deepl: "https://developers.deepl.com/docs",
+  microsoft: "https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/reference/v3/translate",
 };
 
 /**

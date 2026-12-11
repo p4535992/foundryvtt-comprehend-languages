@@ -23,13 +23,16 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - A **Link Redirect** setting, on by default: a link to a journal entry, a journal page, an item, or an actor opens the translated copy of the target language when the world has one. The module points the rendered link to the copy, so the stored content keeps its original links and removing the module leaves every link on the original.
 - `translation-map.ts` records the copy of every document translated from this version on, with the page pairs of a journal entry, and forgets a copy that is deleted.
 - `link-redirect.ts` redirects the `data-uuid` of the document links of every rendered application and chat message, and leaves a link on the original for a language without a copy.
+- A fifth translation provider, Microsoft Translator, configured with the subscription key of an Azure Translator resource and the region of that resource: the module posts the protected markup with `textType=html`, converts the stored language codes to the codes of the service (`ZH` becomes `zh-Hans`), and reports a rejected key, an exhausted quota, and a rate-limited request with their own messages.
+- A **Microsoft Translator Endpoint** setting, which routes the requests through a proxy of your own when the browser cannot call the Azure service directly; an empty value calls the service.
+- A Microsoft Translator tab in the module settings window, with the key, the region, the endpoint, the enabled checkbox, the chain priority, and the status of the engine.
 
 ### Changed
 
 - The module settings window configures one provider at a time: the pressed engine is the active one, the panel below shows only its settings, and a field is saved when the operator leaves it.
 - The provider buttons of the module settings window are tabs: the selected tab is marked with `aria-selected`, and the panel below it is the `tabpanel` of that tab.
 - The **Priority** dropdown of a provider states in its label that the value is used only when the translation chain is enabled, so the panel does not suggest a second selection rule while the chain is off.
-- The translation actions share one token check and one failure policy, so a missing token and a provider failure are reported the same way from the sheet control, the item control, and the keybinding. Only DeepL requires a token now.
+- The translation actions share one token check and one failure policy, so a missing token and a provider failure are reported the same way from the sheet control, the item control, and the keybinding. Only DeepL and Microsoft Translator require a token now.
 - MyMemory and Lingva receive the text nodes of the content, so the tags, the Foundry classes, and the `data-*` attributes are never sent. The text inside `script`, `style`, `code`, `pre`, `.inline-roll`, and `[data-formula]` is skipped, and the spaces around an inline tag are kept.
 - LibreTranslate and DeepL receive the protected markup in their native HTML mode; a paragraph longer than the request limit is translated through its text nodes instead of being cut.
 - Document and folder names are translated with the provider selected in the world, not with DeepL only.

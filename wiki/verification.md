@@ -37,7 +37,7 @@ The player opened and closed the settings window, received the correct module st
 
 Repeat the [runtime smoke tests](runtime.md) and [adapter checks](socketlib-migration.md#runtime-validation) after changing the module. The runtime result above covers the named scenarios on build 14.371.
 
-The translation feature calls the provider selected in the world settings. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths, a stubbed endpoint for every provider, and a live DeepL account; see the laboratory section below. The quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, so repeat the smoke test with the provider you actually use before relying on the verified compatibility.
+The translation feature calls the provider selected in the world settings. On 2026-12-10 it was exercised in the local Foundry 14.371 laboratory with the journal, item, and control paths, a stubbed endpoint for every provider, and a live DeepL account; see the laboratory section below. The quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, LibreTranslate, and Microsoft Translator remain unverified, so repeat the smoke test with the provider you actually use before relying on the verified compatibility.
 
 ## Local laboratory run on Foundry 14.371
 
@@ -71,7 +71,7 @@ On 2026-12-11 both scenarios were re-run from the laboratory directory after the
 - the module settings window showed one provider at a time: the pressed button selected the engine, and the panel below listed only the settings of that engine (`mymemory-email`; `lingva-instances`; `libretranslate-endpoint` and `libretranslate-token`; `deepl-token`, `deepl-proxy-url`, and `formality`), each with its label, and the DeepL token as a masked field;
 - the documentation link of each panel pointed to the official page of that provider, opened in a new tab with `rel="noopener noreferrer"`, and named the provider in its accessible label.
 
-The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, and the GM-only visibility of the control was not checked with a player session.
+The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, LibreTranslate, and Microsoft Translator remain unverified, and the GM-only visibility of the control was not checked with a player session.
 
 ### Provider tabs and translation chain
 
@@ -84,6 +84,12 @@ That check found a real defect: `providerStatus()` asked for `Application.Provid
 The screenshots of the README (`wiki/img/settings-providers.png`, `settings-providers-deepl.png`, `settings-chain.png`, `settings-chain-empty.png`) come from this run. They are rendered at 520 px from the real window; the browser of the lab runs at a device scale factor of 0.8, so the captured pixels were resampled by 1.25 to the width of the earlier screenshots. The four images were captured again on 2026-12-11, after the note of the priority label was added, so they show the current label.
 
 What this check does not cover: no translation request was sent, so the fallback across providers, the `NoProvider` dialog, and the exhausted-provider memo of a real run remain verified by the unit tests only; the GM-only visibility was not checked with a player session; and this manual check did not run the two laboratory scenarios, which the re-run described above covers.
+
+### Microsoft Translator provider
+
+The Microsoft Translator engine is covered by the automated checks only. `tests/providers.test.js` asserts the request URL, the `api-version`, `to`, `from`, and `textType` parameters, the `Ocp-Apim-Subscription-Key` and `Ocp-Apim-Subscription-Region` headers, the JSON body, the conversion of the stored language codes (`ZH` becomes `zh-Hans`), the omission of the region and of the source language, and the mapping of `401`, `403`, `403001`, `400`, a response without a translation, and `429`. `tests/runtime.test.js` asserts the three settings of the provider, the fields and the status of its tab, and its documentation link.
+
+No live request was sent: the module has no Azure key, so the free `F0` quota, the quality of a real translation, and the CORS behaviour of `https://api.cognitive.microsofttranslator.com/translate` remain unverified. The Microsoft documentation does not state whether the endpoint sends an `Access-Control-Allow-Origin` header to a browser, which is why **Microsoft Translator Endpoint** exists: check the request in the console of a real world with a key of your subscription, and set the endpoint to a proxy of your own when the browser blocks it. The world now registers 31 translation settings, of which 21 are visible in Foundry's settings page and 10 are the hidden `enabled` and `priority` keys of the five providers, plus the client `debug` setting and the hidden `translation-map`.
 
 ### Link redirect
 

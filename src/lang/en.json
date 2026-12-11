@@ -103,6 +103,18 @@
           "Name": "DeepL Glossary ID",
           "Hint": "Identifier of a glossary of your DeepL account, for example def3a26b-3e84-45b3-84ae-0c0aaf3525f7. The glossary needs a dictionary for the source and target language pair of the translation. Leave it empty to translate without a glossary."
         },
+        "MicrosoftToken": {
+          "Name": "Microsoft Translator Key",
+          "Hint": "Subscription key of your Azure Translator resource, for example 0123456789abcdef0123456789abcdef."
+        },
+        "MicrosoftRegion": {
+          "Name": "Microsoft Translator Region",
+          "Hint": "Region of the Azure resource, for example westeurope or eastus. A regional or multi-service key is rejected without it; a global key leaves it empty."
+        },
+        "MicrosoftProxyUrl": {
+          "Name": "Microsoft Translator Endpoint",
+          "Hint": "Endpoint prefix of the requests, for example a proxy that adds the CORS header. Leave it empty to call the Microsoft endpoint directly."
+        },
         "ProviderChain": {
           "Name": "Translation Chain",
           "Hint": "Use every enabled provider in the order of its priority, so a provider without a key, with an exhausted quota, or unreachable hands the document to the next one."
@@ -151,7 +163,8 @@
         "MyMemory": "MyMemory (no account)",
         "Lingva": "Lingva (public instances)",
         "LibreTranslate": "LibreTranslate (own endpoint)",
-        "DeepL": "DeepL (API token)"
+        "DeepL": "DeepL (API token)",
+        "Microsoft": "Microsoft Translator (Azure key)"
       },
       "Languages": {
         "Auto": "Detect automatically",

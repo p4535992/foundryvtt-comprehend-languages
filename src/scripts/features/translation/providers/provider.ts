@@ -13,7 +13,7 @@ import {
 } from "../errors.ts";
 
 /** Translation engines supported by the module, in the order shown in the settings. */
-export const PROVIDER_IDS = ["mymemory", "lingva", "libretranslate", "deepl"] as const;
+export const PROVIDER_IDS = ["mymemory", "lingva", "libretranslate", "deepl", "microsoft"] as const;
 
 /** Identifier of a translation engine. */
 export type ProviderId = (typeof PROVIDER_IDS)[number];
@@ -24,6 +24,7 @@ const PROVIDER_LABEL_KEYS: Record<ProviderId, string> = {
   lingva: "Lingva",
   libretranslate: "LibreTranslate",
   deepl: "DeepL",
+  microsoft: "Microsoft",
 };
 
 /** One translation request sent to a provider. */
@@ -81,7 +82,7 @@ export function providerLabelKey(provider: ProviderId) {
  * @param provider Provider to inspect.
  */
 export function providerRequiresToken(provider: ProviderId) {
-  return provider === "deepl";
+  return provider === "deepl" || provider === "microsoft";
 }
 
 /**
