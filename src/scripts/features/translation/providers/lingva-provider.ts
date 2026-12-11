@@ -4,7 +4,7 @@
  */
 
 import { ProviderUnavailableError, TranslationError } from "../errors.ts";
-import type { TranslateRequest, TranslationProvider } from "./provider.ts";
+import { isFallbackError, type TranslateRequest, type TranslationProvider } from "./provider.ts";
 
 /** Instances used when the setting is empty. */
 export const LINGVA_DEFAULT_INSTANCES = Object.freeze(["https://lingva.ml", "https://translate.plausibility.cloud"]);
@@ -41,6 +41,19 @@ export class LingvaProvider implements TranslationProvider {
   constructor({ instances = [] }: { instances?: readonly string[] } = {}) {
     const configured = instances.map(trimInstance).filter((instance) => instance.length > 0);
     this.#instances = configured.length > 0 ? configured : [...LINGVA_DEFAULT_INSTANCES];
+  }
+
+  /** The instance list always has a value, because the defaults replace an empty setting. */
+  isReady() {
+    return this.#instances.length > 0;
+  }
+
+  /**
+   * Report whether a failure hands the request to the next engine.
+   * @param error Failure raised by the request.
+   */
+  shouldFallback(error: unknown) {
+    return isFallbackError(error);
   }
 
   /**

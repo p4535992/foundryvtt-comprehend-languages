@@ -3,16 +3,28 @@ import test from "node:test";
 import { splitIntoChunks } from "../src/scripts/features/translation/chunker.ts";
 import {
   DailyLimitError,
+  GlossaryError,
   InvalidTokenError,
+  NoProviderEnabledError,
   ProviderUnavailableError,
+  QuotaExceededError,
   TooManyRequestsError,
+  TranslationError,
 } from "../src/scripts/features/translation/errors.ts";
 import { protectFoundrySyntax, restoreFoundrySyntax } from "../src/scripts/features/translation/foundry-sanitizer.ts";
+import {
+  ChainProvider,
+  resetExhaustedProviders,
+} from "../src/scripts/features/translation/providers/chain-provider.ts";
 import { DeepLProvider } from "../src/scripts/features/translation/providers/deepl-provider.ts";
 import { LibreTranslateProvider } from "../src/scripts/features/translation/providers/libretranslate-provider.ts";
 import { LingvaProvider } from "../src/scripts/features/translation/providers/lingva-provider.ts";
 import { MyMemoryProvider } from "../src/scripts/features/translation/providers/mymemory-provider.ts";
-import { createProvider } from "../src/scripts/features/translation/providers/provider-factory.ts";
+import {
+  createProvider,
+  enabledProviders,
+  hasUsableProvider,
+} from "../src/scripts/features/translation/providers/provider-factory.ts";
 import { translateHtml, translatePlainText } from "../src/scripts/features/translation/translation-pipeline.ts";
 
 function stubFetch(t, implementation) {
@@ -25,6 +37,16 @@ function stubFetch(t, implementation) {
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status });
+}
+
+function preferences(overrides = {}) {
+  return {
+    mymemory: { enabled: true, priority: 1 },
+    lingva: { enabled: true, priority: 2 },
+    libretranslate: { enabled: true, priority: 3 },
+    deepl: { enabled: true, priority: 4 },
+    ...overrides,
+  };
 }
 
 function settings(overrides = {}) {
@@ -45,6 +67,8 @@ function settings(overrides = {}) {
     deepLToken: "",
     deepLProxyUrl: "",
     deepLGlossaryId: "",
+    providerChain: false,
+    providers: preferences(),
     ...overrides,
   };
 }
@@ -278,6 +302,168 @@ test("builds the engine selected in the settings", () => {
   assert.equal(createProvider(settings({ provider: "lingva" })).id, "lingva");
   assert.equal(createProvider(settings({ provider: "libretranslate" })).id, "libretranslate");
   assert.equal(createProvider(settings({ provider: "deepl" })).id, "deepl");
+});
+
+test("reports the readiness and the fallback of every provider", () => {
+  assert.equal(new DeepLProvider({ token: "" }).isReady(), false);
+  assert.equal(new DeepLProvider({ token: "token" }).isReady(), true);
+  assert.equal(new MyMemoryProvider().isReady(), true);
+  assert.equal(new LingvaProvider().isReady(), true);
+  assert.equal(new LibreTranslateProvider().isReady(), true);
+
+  assert.equal(new DeepLProvider({ token: "token" }).shouldFallback(new QuotaExceededError()), true);
+  assert.equal(new DeepLProvider({ token: "token" }).shouldFallback(new GlossaryError()), false);
+  assert.equal(new MyMemoryProvider().shouldFallback(new DailyLimitError()), true);
+  assert.equal(new MyMemoryProvider().shouldFallback(new TranslationError("boom")), false);
+});
+
+test("orders the chain by priority and leaves out the disabled providers", () => {
+  const chain = createProvider(
+    settings({
+      providerChain: true,
+      deepLToken: "token",
+      providers: preferences({
+        mymemory: { enabled: true, priority: 3 },
+        lingva: { enabled: false, priority: 2 },
+        libretranslate: { enabled: true, priority: 4 },
+        deepl: { enabled: true, priority: 1 },
+      }),
+    }),
+  );
+
+  assert.ok(chain instanceof ChainProvider);
+  assert.deepEqual(
+    chain.providers.map((provider) => provider.id),
+    ["deepl", "mymemory", "libretranslate"],
+  );
+  assert.equal(chain.id, "deepl");
+  assert.equal(chain.supportsNativeHtml, false);
+  assert.equal(chain.maxChunkLength, 450);
+});
+
+test("leaves a provider without a key out of the chain", () => {
+  const chain = createProvider(
+    settings({
+      providerChain: true,
+      providers: preferences({
+        mymemory: { enabled: true, priority: 2 },
+        lingva: { enabled: false, priority: 3 },
+        libretranslate: { enabled: false, priority: 4 },
+        deepl: { enabled: true, priority: 1 },
+      }),
+    }),
+  );
+
+  assert.deepEqual(
+    chain.providers.map((provider) => provider.id),
+    ["mymemory"],
+  );
+});
+
+test("keeps the provider list order when two providers share a priority", () => {
+  const ordered = enabledProviders(
+    settings({
+      providers: preferences({
+        mymemory: { enabled: true, priority: 5 },
+        lingva: { enabled: true, priority: 5 },
+        libretranslate: { enabled: false, priority: 1 },
+        deepl: { enabled: true, priority: 5 },
+      }),
+    }),
+  );
+
+  assert.deepEqual(ordered, ["mymemory", "lingva", "deepl"]);
+});
+
+test("hands the request to the next provider when the quota is exhausted", async (t) => {
+  const calls = [];
+  stubFetch(t, async (url) => {
+    calls.push(String(url));
+    if (String(url).includes("deepl")) return new Response("", { status: 456 });
+    return jsonResponse({ responseData: { translatedText: "Ciao" }, responseStatus: 200 });
+  });
+
+  const configured = settings({
+    providerChain: true,
+    deepLToken: "token",
+    providers: preferences({
+      mymemory: { enabled: true, priority: 2 },
+      lingva: { enabled: false, priority: 3 },
+      libretranslate: { enabled: false, priority: 4 },
+      deepl: { enabled: true, priority: 1 },
+    }),
+  });
+
+  resetExhaustedProviders();
+  const chain = createProvider(configured);
+  assert.equal(await chain.translate({ text: "Hello", targetLang: "IT" }), "Ciao");
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /deepl/u);
+  assert.match(calls[1], /mymemory/u);
+
+  assert.equal(await chain.translate({ text: "Hello again", targetLang: "IT" }), "Ciao");
+  assert.equal(calls.length, 3, "the exhausted provider is skipped for the rest of the run");
+  assert.match(calls[2], /mymemory/u);
+
+  resetExhaustedProviders();
+  assert.equal(await translatePlainText("Hello", configured), "Ciao");
+  assert.equal(calls.length, 5);
+  assert.match(calls[3], /deepl/u, "a new run asks the first provider again");
+  assert.match(calls[4], /mymemory/u);
+  resetExhaustedProviders();
+});
+
+test("stops the chain on a failure that belongs to the configuration", async (t) => {
+  const calls = [];
+  stubFetch(t, async (url) => {
+    calls.push(String(url));
+    return new Response("", { status: 400 });
+  });
+
+  const configured = settings({
+    providerChain: true,
+    deepLToken: "token",
+    deepLGlossaryId: "def3a26b-3e84-45b3-84ae-0c0aaf3525f7",
+    providers: preferences({
+      mymemory: { enabled: true, priority: 2 },
+      lingva: { enabled: false, priority: 3 },
+      libretranslate: { enabled: false, priority: 4 },
+      deepl: { enabled: true, priority: 1 },
+    }),
+  });
+
+  resetExhaustedProviders();
+  await assert.rejects(translatePlainText("Hello", configured), GlossaryError);
+  assert.equal(calls.length, 1, "a rejected glossary is not hidden by another provider");
+});
+
+test("reports no provider when every provider is disabled", () => {
+  const disabled = {
+    mymemory: { enabled: false, priority: 1 },
+    lingva: { enabled: false, priority: 2 },
+    libretranslate: { enabled: false, priority: 3 },
+    deepl: { enabled: false, priority: 4 },
+  };
+
+  assert.throws(() => createProvider(settings({ providerChain: true, providers: disabled })), NoProviderEnabledError);
+  assert.equal(hasUsableProvider(settings({ providerChain: true, providers: disabled })), false);
+  assert.equal(hasUsableProvider(settings({ providers: disabled })), false);
+  assert.equal(hasUsableProvider(settings({ providers: preferences() })), true);
+});
+
+test("counts only the selected provider while the chain is off", () => {
+  const configured = settings({
+    provider: "deepl",
+    providers: preferences({ deepl: { enabled: true, priority: 1 } }),
+  });
+
+  assert.equal(hasUsableProvider(configured), false, "DeepL has no key");
+  assert.equal(hasUsableProvider({ ...configured, deepLToken: "token" }), true);
+  assert.equal(
+    hasUsableProvider({ ...configured, providers: preferences({ deepl: { enabled: false, priority: 1 } }) }),
+    false,
+    "a disabled provider is not used even when it is the selected one",
+  );
 });
 
 test("translates the paragraphs of an HTML fragment one at a time", async (t) => {

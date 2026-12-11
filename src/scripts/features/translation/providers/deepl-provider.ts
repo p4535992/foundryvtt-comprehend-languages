@@ -5,7 +5,7 @@
 
 import { translateText } from "../deepl-client.ts";
 import { DEFAULT_FORMALITY, type Formality } from "../settings.ts";
-import type { TranslateRequest, TranslationProvider } from "./provider.ts";
+import { isFallbackError, type TranslateRequest, type TranslationProvider } from "./provider.ts";
 
 /** Longest text sent in one DeepL request, in characters. */
 export const DEEPL_MAX_CHUNK = 4000;
@@ -38,6 +38,21 @@ export class DeepLProvider implements TranslationProvider {
     this.#proxyUrl = proxyUrl;
     this.#formality = formality;
     this.#glossaryId = glossaryId;
+  }
+
+  /** DeepL needs an authentication key, so an empty token keeps it out of the chain. */
+  isReady() {
+    return this.#token.trim().length > 0;
+  }
+
+  /**
+   * Report whether a failure hands the request to the next engine.
+   * A rejected glossary belongs to the configuration, so it stops the run
+   * instead of silently translating without the glossary.
+   * @param error Failure raised by the request.
+   */
+  shouldFallback(error: unknown) {
+    return isFallbackError(error);
   }
 
   /**

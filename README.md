@@ -26,7 +26,9 @@ The current module and package version is **14.0.0**. The manifest declares Foun
 - Translate the biography of an actor, using the biography field of the game system and keeping its HTML.
 - Translate the current text selection with `Alt+T` into a read-only dialog. These translations are not persisted.
 - Choose the provider: MyMemory without an account, Lingva with a list of public instances, a LibreTranslate endpoint of your own, or DeepL with an API token.
-- Show the four providers in the module settings window, with the active one, the configuration each of them still needs, and a link to its official documentation.
+- Show the four providers in the module settings window as tabs, each with its enabled checkbox, its chain priority, the configuration it still needs, and a link to its official documentation.
+- Enable a provider per world and order the enabled ones by priority, so a translation chain tries the next engine when one has no key, has finished its quota, or cannot be reached.
+- Report a world without any enabled provider with a warning instead of a request nobody can answer.
 - Keep HTML formatting, document links, and inline rolls: `@UUID[...]`, `@Actor[...]`, and `[[/r 2d6]]` are protected before the request and restored afterwards.
 - Replace the original text in place, or create a translated copy named `<LANG>_<name>`.
 - Collect translated documents in their own folder, optionally translating the folder name too.
@@ -85,15 +87,15 @@ Enable the module in your world and open **Configure Settings → Module Setting
 
 ### Choose the provider
 
-The module settings window shows one provider at a time. Press a provider to make it the active one for the world, and the panel below shows only the settings of that provider, with the hint of each field:
+The module settings window shows one tab per provider. Press a tab to open the panel of that engine and to make it the active one for the world; the panel shows only the settings of that provider, with the hint of each field. The selected tab is highlighted, and the panel below it belongs to that tab:
 
-![Provider list](wiki/img/settings-providers.png)
+![Provider tabs with the MyMemory panel](wiki/img/settings-providers.png)
 
-The status line above the fields reports what the provider still needs, for example `No account required`, `2 instance(s) configured`, `Endpoint: http://localhost:5000/translate`, `Token missing`, or `Token configured`. DeepL shows its token masked, its proxy URL, its formality, and its glossary:
+Every panel starts with two preferences: the **Enabled** checkbox, which lets the provider translate at all, and the **Priority** dropdown, which places it in the translation chain from `1` (tried first) to `10` (tried last). The label of the dropdown says that the priority is used only when the translation chain is enabled, because with the chain off the active provider translates every document. The status line above the fields reports what the provider still needs, for example `No account required`, `2 instance(s) configured`, `Endpoint: http://localhost:5000/translate`, `Token missing`, `Token configured`, or `Disabled`. The DeepL tab shows its token masked, its proxy URL, its formality, and its glossary:
 
-![DeepL selected](wiki/img/settings-providers-deepl.png)
+![DeepL tab with the token, the proxy, the formality, and the glossary](wiki/img/settings-providers-deepl.png)
 
-A field is saved as soon as you leave it. The provider buttons and the fields are GM-only, because the provider is a world setting. The window also shows the module version, the debug switch of the current client, and the issue tracker link.
+A field is saved as soon as you leave it. The provider tabs and the fields are GM-only, because the provider is a world setting. The window also shows the module version, the debug switch of the current client, and the issue tracker link.
 
 Each panel links to the official documentation of the provider it shows, so you can read the rules of the engine before filling its fields:
 
@@ -104,9 +106,23 @@ Each panel links to the official documentation of the provider it shows, so you 
 | LibreTranslate | [API reference](https://libretranslate.com/docs/)                                |
 | DeepL          | [API documentation](https://developers.deepl.com/docs)                           |
 
+### The translation chain
+
+The **Translation chain** checkbox at the bottom of the window switches the module from one engine to a chain of engines. With the chain off, the active provider translates every document, as before. With the chain on, the enabled providers are tried in the order of their priority: when an engine has no key, has finished its monthly or daily quota, rejects its key, or cannot be reached, the next one translates the same request. The window lists the resulting order under the checkbox, so you can read the sequence before you translate anything:
+
+![Translation chain enabled, with the resulting order of the four providers](wiki/img/settings-chain.png)
+
+A failure that belongs to the configuration of a single engine stops the run instead of moving to the next provider: a DeepL glossary without a dictionary for the language pair of the translation reports its own error, because translating without the glossary would hide the mistake.
+
+A provider that reported an exhausted quota, an exhausted daily limit, or a rejected key is not asked again for the rest of the run, so a long journal does not wait for the same failure on every page. The next translation starts from the first provider again. The chain keeps the markup safe by translating the text nodes when any engine of the chain accepts plain text only, and by cutting the requests at the smallest limit of the chain.
+
+When every provider is disabled, the translate controls do nothing: the module opens a warning that names the missing configuration, instead of sending a request nobody can answer. The same warning covers a chain whose only enabled engine has no key yet. The window already shows that state before you press anything: every tab reports `Disabled`, and the chain section replaces the order with the warning:
+
+![Every provider disabled, with the warning of the chain section](wiki/img/settings-chain-empty.png)
+
 ### Where the settings live
 
-The sixteen settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options:
+The twenty-five settings are registered in Foundry's own settings page, in the **Comprehend Languages** category. The provider settings are grouped at the end of the list, after the language and output options. The enabled state and the priority of a provider are managed in the tabs of the module window, so they stay out of this page:
 
 ![Module settings page](wiki/img/settings.png)
 
@@ -130,8 +146,17 @@ The settings are stored per world and keep the keys of the previous releases, so
 | DeepL Token             | `deepl-token`             | empty                                                    | Authentication key of the DeepL API account.                                                                                           |
 | DeepL Proxy URL         | `deepl-proxy-url`         | empty                                                    | CORS proxy prefix for DeepL; empty means the proxy of this module.                                                                     |
 | DeepL Glossary ID       | `deepl-glossary-id`       | empty                                                    | Glossary applied to the DeepL translation; empty means no glossary.                                                                    |
+| Translation Chain       | `provider-chain`          | off                                                      | Try every enabled provider in the order of its priority instead of the active one only.                                                |
+| MyMemory Enabled        | `mymemory-enabled`        | on                                                       | Let MyMemory translate, also inside the chain.                                                                                         |
+| MyMemory Priority       | `mymemory-priority`       | `1`                                                      | Place of MyMemory in the chain, from `1` (first) to `10` (last).                                                                       |
+| Lingva Enabled          | `lingva-enabled`          | on                                                       | Let Lingva translate, also inside the chain.                                                                                           |
+| Lingva Priority         | `lingva-priority`         | `2`                                                      | Place of Lingva in the chain, from `1` (first) to `10` (last).                                                                         |
+| LibreTranslate Enabled  | `libretranslate-enabled`  | on                                                       | Let LibreTranslate translate, also inside the chain.                                                                                   |
+| LibreTranslate Priority | `libretranslate-priority` | `3`                                                      | Place of LibreTranslate in the chain, from `1` (first) to `10` (last).                                                                 |
+| DeepL Enabled           | `deepl-enabled`           | on                                                       | Let DeepL translate, also inside the chain.                                                                                            |
+| DeepL Priority          | `deepl-priority`          | `4`                                                      | Place of DeepL in the chain, from `1` (first) to `10` (last).                                                                          |
 
-The default target language stays `DE`, the default of the previous releases, so an existing world is not translated into another language after the upgrade.
+The default target language stays `DE`, the default of the previous releases, so an existing world is not translated into another language after the upgrade. The default priorities follow the order of the provider list and the chain is off, so an existing world keeps translating with its active provider after the upgrade.
 
 ## The translation providers
 
@@ -143,6 +168,8 @@ Every provider implements the same `TranslationProvider` contract, so the rest o
 | Lingva         | A reachable public instance           | Text only                              | 1,000 characters |
 | LibreTranslate | Your endpoint, and its API key if any | The protected markup, in its HTML mode | 4,000 characters |
 | DeepL          | An API token and a CORS proxy         | The protected markup, in its HTML mode | 4,000 characters |
+
+Besides `translate()`, the contract reports whether the engine is configured enough to receive a request (`isReady()`), and whether a failure of that engine hands the request to the next one (`shouldFallback()`). A quota, a daily limit, a rate limit, a rejected key, and an unreachable service fall back; a rejected glossary does not, because it belongs to the configuration of the run. `ChainProvider` applies that contract to the enabled providers and is the engine of the run when the chain is on.
 
 A text longer than the limit is split on sentence and word boundaries, never inside a protected expression, and the pieces are translated one after the other with a short pause between the requests.
 
@@ -258,7 +285,7 @@ src/
       html-text.ts            Plain text, paragraphs, and escaping of HTML
       foundry-sanitizer.ts    Foundry placeholders and text-node translation
       chunker.ts              Split of a long text into provider requests
-      providers/              MyMemory, Lingva, LibreTranslate, and DeepL engines
+      providers/              MyMemory, Lingva, LibreTranslate, DeepL, and the chain
       deepl-client.ts         DeepL requests, retries, and typed failures
       network.ts              Request helper that reports a blocked provider
       errors.ts               Typed translation failures
@@ -273,7 +300,6 @@ src/
       header-controls.ts      Sheet control and keybinding registration
 build/                        TypeScript development, build, and release scripts
 tests/                        Node test runner suites
-tests/lab/                    Scenario for the local Foundry laboratory
 wiki/                         Configuration, development, runtime, and release guides
 wiki/img/                     Screenshots used by the README and the guides
 ```
@@ -296,14 +322,14 @@ await api.openSettings();
 
 `npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with the provider you actually use before publishing.
 
-The scenarios in `tests/lab/` perform that runtime check in the local Foundry laboratory. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run:
+The runtime check runs in the private Foundry laboratory, which owns its scenarios: they live in its `scenarios/modules/comprehend-languages/` directory rather than in this repository, because the runner validates each scenario against the module and the system it belongs to. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run from the laboratory root:
 
 ```sh
-npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
-npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages_providers.py --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/dnd5e/comprehend_languages --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/common/comprehend_languages_providers --enable
 ```
 
-The first scenario verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. The second one stubs every provider and checks what each engine receives (including the DeepL glossary), the chunking, and the provider list of the settings window. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
+`comprehend_languages` verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. `comprehend_languages_providers` stubs every provider and checks what each engine receives (including the DeepL glossary), the chunking, the provider tabs of the settings window, and the order of the translation chain. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
 
 ## Documentation
 

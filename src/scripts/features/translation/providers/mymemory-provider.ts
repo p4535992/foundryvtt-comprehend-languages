@@ -5,7 +5,7 @@
 
 import { DailyLimitError, TooManyRequestsError, TranslationError } from "../errors.ts";
 import { fetchOrUnavailable } from "../network.ts";
-import type { TranslateRequest, TranslationProvider } from "./provider.ts";
+import { isFallbackError, type TranslateRequest, type TranslationProvider } from "./provider.ts";
 
 /** Public MyMemory endpoint. */
 export const MYMEMORY_ENDPOINT = "https://api.mymemory.translated.net/get";
@@ -48,6 +48,19 @@ export class MyMemoryProvider implements TranslationProvider {
    */
   constructor({ email = "" }: { email?: string } = {}) {
     this.#email = email;
+  }
+
+  /** MyMemory needs no account, so it is always ready. */
+  isReady() {
+    return true;
+  }
+
+  /**
+   * Report whether a failure hands the request to the next engine.
+   * @param error Failure raised by the request.
+   */
+  shouldFallback(error: unknown) {
+    return isFallbackError(error);
   }
 
   /**

@@ -5,7 +5,7 @@
 
 import { InvalidTokenError, TooManyRequestsError, TranslationError } from "../errors.ts";
 import { fetchOrUnavailable } from "../network.ts";
-import type { TranslateRequest, TranslationProvider } from "./provider.ts";
+import { isFallbackError, type TranslateRequest, type TranslationProvider } from "./provider.ts";
 
 /** Endpoint used when the setting is empty. */
 export const LIBRETRANSLATE_DEFAULT_ENDPOINT = "http://localhost:5000/translate";
@@ -37,6 +37,19 @@ export class LibreTranslateProvider implements TranslationProvider {
   constructor({ endpoint = "", token = "" }: { endpoint?: string; token?: string } = {}) {
     this.#endpoint = endpoint.trim() || LIBRETRANSLATE_DEFAULT_ENDPOINT;
     this.#token = token.trim();
+  }
+
+  /** The endpoint always has a value, because the default one replaces an empty setting. */
+  isReady() {
+    return this.#endpoint.length > 0;
+  }
+
+  /**
+   * Report whether a failure hands the request to the next engine.
+   * @param error Failure raised by the request.
+   */
+  shouldFallback(error: unknown) {
+    return isFallbackError(error);
   }
 
   /**

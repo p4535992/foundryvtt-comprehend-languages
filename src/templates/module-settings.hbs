@@ -14,13 +14,16 @@
         <p>{{localize labels.providersHint}}</p>
 
         {{#if canSelectProvider}}
-        <div class="module-settings__provider-select" role="group" aria-label="{{localize labels.providersSelect}}">
+        <div class="module-settings__provider-select" role="tablist" aria-label="{{localize labels.providersSelect}}">
             {{#each providers}}
             <button
                 type="button"
+                role="tab"
+                id="comprehend-languages-tab-{{ this.id }}"
                 data-action="selectProvider"
                 data-provider="{{ this.id }}"
-                aria-pressed="{{ this.active }}"
+                aria-selected="{{ this.active }}"
+                aria-controls="comprehend-languages-provider-panel"
             >
                 {{ this.label }}
             </button>
@@ -28,7 +31,12 @@
         </div>
         {{/if}}
 
-        <div class="module-settings__provider-panel">
+        <div
+            class="module-settings__provider-panel"
+            id="comprehend-languages-provider-panel"
+            role="tabpanel"
+            aria-labelledby="comprehend-languages-tab-{{ activeProvider.id }}"
+        >
             <div class="module-settings__provider-head">
                 <h4>{{ activeProvider.label }}</h4>
                 <a
@@ -47,8 +55,33 @@
 
             {{#if canSelectProvider}}
             {{#each activeProvider.fields}}
+            {{#if this.isCheckbox}}
+            <div class="module-settings__field module-settings__field--checkbox">
+                <label>
+                    <input type="checkbox" data-setting="{{ this.key }}" {{checked this.checked}} />
+                    {{localize this.label}}
+                </label>
+                <p class="module-settings__hint">{{localize this.hint}}</p>
+            </div>
+            {{else if this.isPriority}}
             <div class="module-settings__field">
-                {{#if this.isChoice}}
+                <label for="comprehend-languages-{{ this.key }}">
+                    {{localize this.label}}
+                    {{#if this.note}}
+                    <span class="module-settings__label-note">({{localize this.note}})</span>
+                    {{/if}}
+                </label>
+                <select
+                    id="comprehend-languages-{{ this.key }}"
+                    data-setting="{{ this.key }}"
+                    data-kind="{{ this.kind }}"
+                >
+                    {{selectOptions this.choices selected=this.value}}
+                </select>
+                <p class="module-settings__hint">{{localize this.hint}}</p>
+            </div>
+            {{else if this.isChoice}}
+            <div class="module-settings__field">
                 <span class="module-settings__label" id="comprehend-languages-{{ this.key }}-label">
                     {{localize this.label}}
                 </span>
@@ -65,23 +98,27 @@
                         data-value="{{ this.value }}"
                         aria-pressed="{{ this.selected }}"
                     >
-                        {{localize this.label}}
+                        {{ this.label }}
                     </button>
                     {{/each}}
                 </div>
-                {{else}}
+                <p class="module-settings__hint">{{localize this.hint}}</p>
+            </div>
+            {{else}}
+            <div class="module-settings__field">
                 <label for="comprehend-languages-{{ this.key }}">{{localize this.label}}</label>
                 <input
                     id="comprehend-languages-{{ this.key }}"
                     type="{{ this.type }}"
                     data-setting="{{ this.key }}"
+                    data-kind="{{ this.kind }}"
                     value="{{ this.value }}"
                     autocomplete="off"
                     spellcheck="false"
                 />
-                {{/if}}
                 <p class="module-settings__hint">{{localize this.hint}}</p>
             </div>
+            {{/if}}
             {{/each}}
             {{else}}
             <p class="module-settings__hint">{{localize labels.providerReadOnly}}</p>
@@ -89,6 +126,33 @@
 
             <p class="module-settings__hint">{{localize labels.providerSettingsHint}}</p>
         </div>
+    </section>
+
+    <section class="module-settings__chain">
+        <h3>{{localize labels.chainTitle}}</h3>
+        <p>{{localize labels.chainHint}}</p>
+
+        {{#if canSelectProvider}}
+        <div class="module-settings__field module-settings__field--checkbox">
+            <label>
+                <input type="checkbox" data-setting="provider-chain" {{checked chain.enabled}} />
+                {{localize labels.chainLabel}}
+            </label>
+            <p class="module-settings__hint">{{localize labels.chainOrder}}</p>
+        </div>
+        {{else}}
+        <p class="module-settings__hint">{{localize labels.providerReadOnly}}</p>
+        {{/if}}
+
+        {{#if chain.order.length}}
+        <ol class="module-settings__chain-order">
+            {{#each chain.order}}
+            <li>{{ this.label }} — {{ this.priority }}</li>
+            {{/each}}
+        </ol>
+        {{else}}
+        <p class="module-settings__warning">{{localize labels.chainEmpty}}</p>
+        {{/if}}
     </section>
 
     <div class="module-settings__setting">

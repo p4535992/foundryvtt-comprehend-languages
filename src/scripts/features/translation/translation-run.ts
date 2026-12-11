@@ -5,7 +5,9 @@
 
 import { translationKey } from "../../constants.ts";
 import { logger } from "../../logger.ts";
-import { describeTranslationError, showErrorDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { describeTranslationError, showErrorDialog, showNoProviderDialog, showTokenMissingDialog } from "./dialogs.ts";
+import { resetExhaustedProviders } from "./providers/chain-provider.ts";
+import { hasUsableProvider } from "./providers/provider-factory.ts";
 import { providerRequiresToken } from "./providers/provider.ts";
 import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
 import { translateHtml } from "./translation-pipeline.ts";
@@ -32,8 +34,8 @@ export function translateWithSettings(text: string, settings: TranslationSetting
 /**
  * Run a translation action with the stored preferences.
  * A missing token of the selected provider opens the configuration dialog
- * instead of running the action, and a failure is reported once instead of
- * escaping to the caller.
+ * instead of running the action, no enabled provider opens the warning dialog,
+ * and a failure is reported once instead of escaping to the caller.
  * @param failureMessage Console message used when the action fails.
  * @param action Work to run with the stored preferences.
  */
@@ -42,10 +44,15 @@ export async function runTranslation(
   action: (settings: TranslationSettings) => Promise<void>,
 ): Promise<void> {
   const settings = readTranslationSettings();
-  if (providerRequiresToken(settings.provider) && !settings.deepLToken) {
+  if (!settings.providerChain && providerRequiresToken(settings.provider) && !settings.deepLToken) {
     showTokenMissingDialog();
     return;
   }
+  if (!hasUsableProvider(settings)) {
+    showNoProviderDialog();
+    return;
+  }
+  resetExhaustedProviders();
   try {
     await action(settings);
   } catch (error) {

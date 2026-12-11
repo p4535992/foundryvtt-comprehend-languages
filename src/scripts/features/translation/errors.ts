@@ -45,6 +45,14 @@ export class GlossaryError extends TranslationError {
   }
 }
 
+/** No translation provider is enabled in the settings. */
+export class NoProviderEnabledError extends TranslationError {
+  constructor(message = "No translation provider is enabled. Enable at least one provider in the module settings.") {
+    super(message);
+    this.name = "NoProviderEnabledError";
+  }
+}
+
 /** The provider could not be reached, or every configured instance failed. */
 export class ProviderUnavailableError extends TranslationError {
   constructor(provider: string, options?: ErrorOptions) {

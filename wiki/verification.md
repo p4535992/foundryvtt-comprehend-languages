@@ -41,26 +41,28 @@ The translation feature calls the provider selected in the world settings. On 20
 
 ## Local laboratory run on Foundry 14.371
 
-On 2026-12-10 the production build was installed from `dist/comprehend-languages` into the private laboratory `foundryvtt-module-server-private` and loaded in the D&D 5e world `lab-dnd5e` (Foundry 14.371, dnd5e 6.1.2) with a Gamemaster session. Two scenarios run with the laboratory runner:
+On 2026-12-10 the production build was installed from `dist/comprehend-languages` into the private laboratory `foundryvtt-module-server-private` and loaded in the D&D 5e world `lab-dnd5e` (Foundry 14.371, dnd5e 6.1.2) with a Gamemaster session. The scenarios belong to the laboratory, in `scenarios/modules/comprehend-languages/`, and run from its root:
 
 ```sh
-npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages.py --enable
-npm run smoke -- dnd5e --module comprehend-languages --scenario <path>/tests/lab/comprehend_languages_providers.py --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/dnd5e/comprehend_languages --enable
+npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/common/comprehend_languages_providers --enable
 ```
 
 Both runs passed with no browser exception.
 
-`comprehend_languages.py` verified:
+On 2026-12-11 both scenarios were re-run from the laboratory directory after the move, with the build of that day: `comprehend_languages_providers` passed in 60 s and `comprehend_languages` in 70 s, both without page errors. The providers run also asserted the provider tabs of the settings window and the four-entry order of the translation chain.
+
+`comprehend_languages` verified:
 
 - the API readiness and the installed version;
-- the sixteen world settings with their scope, type, default value, and localized label and hint;
+- the twenty-five world settings with their scope, type, default value, and localized label and hint;
 - the `Alt+T` keybinding and the localized `Translate` label;
 - the translate control on journal entry, item, and actor sheets, which Foundry 14.371 renders in the sheet's toggle-controls menu;
 - the DeepL token dialog opened by the control when the DeepL provider has no token;
 - the "nothing to translate" notice for a page that contains only `<p></p>`, for an item without a description, and for an actor without a biography, without creating a copy;
 - the translation pipeline with the DeepL endpoint stubbed in the page: an in-place update, a copy with translated journal and page names, an actor biography translated in place with its `<p>` markup kept, a translated copy of the actor with a translated name, and seven requests, four of them with `tag_handling=html` for the content and three plain-text requests for the names, all with `target_lang`, `source_lang`, `formality`, and the `DeepL-Auth-Key` header.
 
-`comprehend_languages_providers.py` stubbed every provider endpoint and verified, on a page that mixes `<strong>`, `.secret`, a `content-link` with `data-uuid`, `@UUID[Actor.abc123]{Goblin}`, and `[[/r 2d6+3 # danni]]`:
+`comprehend_languages_providers` stubbed every provider endpoint and verified, on a page that mixes `<strong>`, `.secret`, a `content-link` with `data-uuid`, `@UUID[Actor.abc123]{Goblin}`, and `[[/r 2d6+3 # danni]]`:
 
 - MyMemory and Lingva received seven plain-text requests with no tag and no attribute, and the result kept the markup, the classes, the `data-uuid`, the document link, and the inline roll, with the spaces around the inline tag intact;
 - LibreTranslate and DeepL received two requests with the protected markup and `format: html` and `tag_handling=html` respectively, and the same expressions came back unchanged;
@@ -71,9 +73,21 @@ Both runs passed with no browser exception.
 
 The runs left the world unchanged: the temporary journals were deleted and every setting was restored. The provider endpoints were simulated, so the real quotas, the rate limits, and the CORS behaviour of MyMemory, Lingva, and LibreTranslate remain unverified, and the GM-only visibility of the control was not checked with a player session.
 
+### Provider tabs and translation chain
+
+On 2026-12-11 the new settings window was checked by hand in the same laboratory world (Foundry 14.371, `lab-dnd5e`, module 14.0.0 copied from `dist`, GM user `Gamemaster`, Chromium from the lab). The world registered 26 settings: the 25 translation settings of the module, of which 18 are visible in Foundry's settings page, and the client `debug` setting; the eight `enabled` and `priority` keys stay hidden from that page, and `provider-chain` is visible.
+
+The window rendered the four providers as tabs with `role="tab"` and `aria-selected`, and pressing the DeepL tab wrote `provider` = `deepl`. The MyMemory panel showed `Enabled` checked and `Priority` = `1`, whose label reads `Priority (Used only for the translation chain when enabled.)` with the note in italic; the DeepL panel showed `Priority` = `4`, the formality buttons, the glossary field, and the status `Token missing`. Checking `provider-chain` wrote `true` and the order list showed MyMemory 1, Lingva 2, LibreTranslate 3, DeepL 4. Clearing the four `enabled` checkboxes wrote `false` to each key, set every tab status to `Disabled`, and replaced the order with the warning "No provider is enabled, so the translate buttons do nothing. Enable at least one provider in its tab." The run restored the defaults (all providers enabled, chain off, `provider` = `mymemory`) before the server was stopped.
+
+That check found a real defect: `providerStatus()` asked for `Application.Providers.Disabled`, which was missing from `lang/en.json`, so the status line printed the raw key. The key is now in the language file and the status reads `Disabled`.
+
+The screenshots of the README (`wiki/img/settings-providers.png`, `settings-providers-deepl.png`, `settings-chain.png`, `settings-chain-empty.png`) come from this run. They are rendered at 520 px from the real window; the browser of the lab runs at a device scale factor of 0.8, so the captured pixels were resampled by 1.25 to the width of the earlier screenshots. The four images were captured again on 2026-12-11, after the note of the priority label was added, so they show the current label.
+
+What this check does not cover: no translation request was sent, so the fallback across providers, the `NoProvider` dialog, and the exhausted-provider memo of a real run remain verified by the unit tests only; the GM-only visibility was not checked with a player session; and this manual check did not run the two laboratory scenarios, which the re-run described above covers.
+
 ### Actor biography run
 
-On 2026-12-10 the actor path was verified in the same world. The extended `comprehend_languages.py` run passed with the translate control on an NPC sheet, the "nothing to translate" notice for an actor without a biography, and an in-place biography translation that kept its `<p>` markup; the stubbed endpoint received five requests, three of them with `tag_handling=html`.
+On 2026-12-10 the actor path was verified in the same world. The extended `comprehend_languages` run passed with the translate control on an NPC sheet, the "nothing to translate" notice for an actor without a biography, and an in-place biography translation that kept its `<p>` markup; the stubbed endpoint received five requests, three of them with `tag_handling=html`.
 
 A separate run opened the Goblin of the D&D 5e SRD bestiary, imported into the world from the bestiary compendium, and pressed the control with the DeepL endpoint stubbed: the 4,583-character biography kept its `<div class="ve-rd__b">` markup and its text was rewritten. The run restored the original biography and the world settings afterwards, and a read-back confirmed the original text and length. The provider was simulated, so the quality of a real translation of an imported biography is not covered.
 

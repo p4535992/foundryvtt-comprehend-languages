@@ -5,6 +5,7 @@
 
 import type { ApplicationRenderOptions } from "@client/applications/_types.mjs";
 import { getModuleVersion, MODULE_ID, MODULE_PATH, MODULE_TITLE, translationKey } from "../constants.ts";
+import { enabledProviders } from "../features/translation/providers/provider-factory.ts";
 import {
   isProviderId,
   PROVIDER_IDS,
@@ -13,6 +14,8 @@ import {
   type ProviderId,
 } from "../features/translation/providers/provider.ts";
 import {
+  PROVIDER_PRIORITIES,
+  providerSettingKey,
   readTranslationSettings,
   TRANSLATION_SETTING_KEYS,
   type TranslationSettings,
@@ -28,6 +31,9 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
  * @param settings Preferences of the current world.
  */
 function providerStatus(provider: ProviderId, settings: TranslationSettings) {
+  if (!settings.providers[provider].enabled) {
+    return game.i18n.localize(translationKey("Application.Providers.Disabled"));
+  }
   if (provider === "deepl") {
     const key = settings.deepLToken ? "Application.Providers.Ready" : "Application.Providers.TokenMissing";
     return game.i18n.localize(translationKey(key));
@@ -51,10 +57,39 @@ interface ProviderFieldDefinition {
   key: string;
   /** Segment of the `Translation.Settings` label group. */
   name: string;
-  /** Input type, or `select` for a fixed list of choices. */
-  type: "text" | "password" | "select";
+  /**
+   * Input rendered for the setting: a text or password box, a button group of
+   * choices, a checkbox, or the priority dropdown of the chain.
+   */
+  type: "text" | "password" | "select" | "checkbox" | "priority";
   /** Choices of a `select` field, as value to label key. */
   choices?: Record<string, string>;
+}
+
+/** Type of the value an input of the window writes. */
+export type SettingKind = "string" | "number" | "boolean";
+
+/**
+ * Convert the value of an input to the type of its setting.
+ * @param value Value read from the input.
+ * @param kind Type of the stored setting.
+ */
+function coerceValue(value: string | boolean, kind: SettingKind) {
+  if (kind === "boolean") return Boolean(value);
+  if (kind === "number") return Number(value);
+  return String(value);
+}
+
+/**
+ * Fields shared by every provider: whether it takes part in the translation and
+ * its place in the chain.
+ * @param provider Provider that owns the preferences.
+ */
+function providerPreferenceFields(provider: ProviderId): ProviderFieldDefinition[] {
+  return [
+    { key: providerSettingKey(provider, "enabled"), name: "ProviderEnabled", type: "checkbox" },
+    { key: providerSettingKey(provider, "priority"), name: "ProviderPriority", type: "priority" },
+  ];
 }
 
 /**
@@ -63,13 +98,21 @@ interface ProviderFieldDefinition {
  * the fields that belong to it.
  */
 const PROVIDER_FIELDS: Record<ProviderId, readonly ProviderFieldDefinition[]> = {
-  mymemory: [{ key: TRANSLATION_SETTING_KEYS.myMemoryEmail, name: "MyMemoryEmail", type: "text" }],
-  lingva: [{ key: TRANSLATION_SETTING_KEYS.lingvaInstances, name: "LingvaInstances", type: "text" }],
+  mymemory: [
+    ...providerPreferenceFields("mymemory"),
+    { key: TRANSLATION_SETTING_KEYS.myMemoryEmail, name: "MyMemoryEmail", type: "text" },
+  ],
+  lingva: [
+    ...providerPreferenceFields("lingva"),
+    { key: TRANSLATION_SETTING_KEYS.lingvaInstances, name: "LingvaInstances", type: "text" },
+  ],
   libretranslate: [
+    ...providerPreferenceFields("libretranslate"),
     { key: TRANSLATION_SETTING_KEYS.libreTranslateEndpoint, name: "LibreTranslateEndpoint", type: "text" },
     { key: TRANSLATION_SETTING_KEYS.libreTranslateToken, name: "LibreTranslateToken", type: "password" },
   ],
   deepl: [
+    ...providerPreferenceFields("deepl"),
     { key: TRANSLATION_SETTING_KEYS.deepLToken, name: "DeepLToken", type: "password" },
     { key: TRANSLATION_SETTING_KEYS.deepLProxyUrl, name: "DeepLProxyUrl", type: "text" },
     {
@@ -103,19 +146,34 @@ const PROVIDER_DOCS: Record<ProviderId, string> = {
  */
 function providerFields(provider: ProviderId) {
   return PROVIDER_FIELDS[provider].map((field) => {
-    const value = String(game.settings.get(MODULE_ID, field.key) ?? "");
+    const stored = game.settings.get(MODULE_ID, field.key);
+    const value = String(stored ?? "");
+    const options =
+      field.type === "priority"
+        ? PROVIDER_PRIORITIES.map((priority) => ({
+            value: String(priority),
+            label: String(priority),
+            selected: String(priority) === value,
+          }))
+        : Object.entries(field.choices ?? {}).map(([option, label]) => ({
+            value: option,
+            label: game.i18n.localize(label),
+            selected: option === value,
+          }));
     return {
       key: field.key,
       type: field.type,
       isChoice: field.type === "select",
+      isCheckbox: field.type === "checkbox",
+      isPriority: field.type === "priority",
+      kind: (field.type === "checkbox" ? "boolean" : field.type === "priority" ? "number" : "string") as SettingKind,
+      checked: Boolean(stored),
       label: translationKey(`Translation.Settings.${field.name}.Name`),
       hint: translationKey(`Translation.Settings.${field.name}.Hint`),
+      note: field.type === "priority" ? translationKey(`Translation.Settings.${field.name}.Note`) : "",
       value,
-      options: Object.entries(field.choices ?? {}).map(([option, label]) => ({
-        value: option,
-        label,
-        selected: option === value,
-      })),
+      options,
+      choices: Object.fromEntries(options.map((option) => [option.value, option.label])),
     };
   });
 }
@@ -161,15 +219,26 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
         id: provider,
         label: game.i18n.localize(providerLabelKey(provider)),
         active: provider === settings.provider,
+        enabled: settings.providers[provider].enabled,
+        priority: settings.providers[provider].priority,
         requiresToken: providerRequiresToken(provider),
       })),
       activeProvider: {
         id: settings.provider,
         label: providerLabel,
+        enabled: settings.providers[settings.provider].enabled,
         status: providerStatus(settings.provider, settings),
         docsUrl: PROVIDER_DOCS[settings.provider],
         docsLabel: game.i18n.format(translationKey("Application.Providers.DocsLabel"), { provider: providerLabel }),
         fields: providerFields(settings.provider),
+      },
+      chain: {
+        enabled: settings.providerChain,
+        order: enabledProviders(settings).map((provider) => ({
+          id: provider,
+          label: game.i18n.localize(providerLabelKey(provider)),
+          priority: settings.providers[provider].priority,
+        })),
       },
       labels: {
         title: translationKey("Application.Title"),
@@ -185,6 +254,11 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
         providerReadOnly: translationKey("Application.Providers.ReadOnly"),
         providerDocs: translationKey("Application.Providers.Docs"),
         providerSettingsHint: translationKey("Application.Providers.SettingsHint"),
+        chainTitle: translationKey("Application.Chain.Title"),
+        chainHint: translationKey("Application.Chain.Hint"),
+        chainLabel: translationKey("Application.Chain.Label"),
+        chainOrder: translationKey("Application.Chain.Order"),
+        chainEmpty: translationKey("Application.Chain.Empty"),
       },
     };
   }
@@ -218,10 +292,10 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
   }
 
   /** Write the value of one provider field and refresh the window. */
-  async updateSetting(key: string, value: string) {
+  async updateSetting(key: string, value: string | boolean, kind: SettingKind = "string") {
     if (!game.user?.isGM) return;
     try {
-      await game.settings.set(MODULE_ID, key, value);
+      await game.settings.set(MODULE_ID, key, coerceValue(value, kind));
       await this.render({ force: false });
     } catch (error) {
       reportError("Updating a translation setting", error);
@@ -234,7 +308,11 @@ export class ModuleSettingsApplication extends HandlebarsApplicationMixin(Applic
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
     const key = target.dataset.setting;
     if (!key) return;
-    await this.updateSetting(key, target.value);
+    const kind = (
+      target instanceof HTMLInputElement && target.type === "checkbox" ? "boolean" : (target.dataset.kind ?? "string")
+    ) as SettingKind;
+    const value = target instanceof HTMLInputElement && target.type === "checkbox" ? target.checked : target.value;
+    await this.updateSetting(key, value, kind);
   };
 
   /** Listen for the edits of the provider fields of the rendered window. */

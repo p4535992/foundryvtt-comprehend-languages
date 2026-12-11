@@ -15,11 +15,17 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - A journal entry without any text now reports that there is nothing to translate instead of creating an empty copy.
 - Actor biographies are translated from the sheet header, with the same in-place or copy behaviour as journals and items: the module reads the biography field of the game system, so an NPC imported by another module is translated without configuration.
 - A **DeepL Glossary ID** setting: the module sends the selected glossary with every DeepL request, so the terminology of a DeepL glossary is applied to journals, items, actors, and document names. A glossary without a dictionary for the language pair of the translation is reported with its own message instead of a generic failure.
-- Laboratory scenarios in `tests/lab/` that verify the translation feature in a real Foundry 14 world.
+- A **Translation chain** checkbox in the module settings window: with the chain on, every enabled provider is tried in the order of its priority, so an engine without a key, with an exhausted quota, or unreachable hands the document to the next one. The window lists the resulting order under the checkbox.
+- An **Enabled** checkbox and a **Priority** dropdown from `1` to `10` in the panel of every provider, so a world can keep an engine configured but out of the translation.
+- A warning when every provider is disabled: the translate controls do nothing and the module asks for at least one enabled provider instead of sending a request nobody can answer.
+- `ChainProvider` and the `isReady()` and `shouldFallback(error)` methods of the `TranslationProvider` contract, which report whether an engine can receive a request and whether its failure belongs to the engine or to the configuration of the run.
+- Laboratory scenarios in the private Foundry laboratory, under `scenarios/modules/comprehend-languages/`, that verify the translation feature in a real Foundry 14 world.
 
 ### Changed
 
 - The module settings window configures one provider at a time: the pressed engine is the active one, the panel below shows only its settings, and a field is saved when the operator leaves it.
+- The provider buttons of the module settings window are tabs: the selected tab is marked with `aria-selected`, and the panel below it is the `tabpanel` of that tab.
+- The **Priority** dropdown of a provider states in its label that the value is used only when the translation chain is enabled, so the panel does not suggest a second selection rule while the chain is off.
 - The translation actions share one token check and one failure policy, so a missing token and a provider failure are reported the same way from the sheet control, the item control, and the keybinding. Only DeepL requires a token now.
 - MyMemory and Lingva receive the text nodes of the content, so the tags, the Foundry classes, and the `data-*` attributes are never sent. The text inside `script`, `style`, `code`, `pre`, `.inline-roll`, and `[data-formula]` is skipped, and the spaces around an inline tag are kept.
 - LibreTranslate and DeepL receive the protected markup in their native HTML mode; a paragraph longer than the request limit is translated through its text nodes instead of being cut.

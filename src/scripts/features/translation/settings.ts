@@ -30,7 +30,29 @@ export const TRANSLATION_SETTING_KEYS = Object.freeze({
   deepLToken: "deepl-token",
   deepLProxyUrl: "deepl-proxy-url",
   deepLGlossaryId: "deepl-glossary-id",
+  providerChain: "provider-chain",
 });
+
+/** Preference of one provider stored in its own setting. */
+export type ProviderPreferenceName = "enabled" | "priority";
+
+/**
+ * Stored key of a preference of one provider, such as `deepl-priority`.
+ * @param provider Provider that owns the preference.
+ * @param preference Preference stored in the key.
+ */
+export function providerSettingKey(provider: ProviderId, preference: ProviderPreferenceName) {
+  return `${provider}-${preference}`;
+}
+
+/** Priorities a provider can have in the chain, from the first to the last. */
+export const PROVIDER_PRIORITIES = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+
+/** Whether a provider takes part in the translation, and its place in the chain. */
+export interface ProviderPreference {
+  enabled: boolean;
+  priority: number;
+}
 
 /** Provider used when the setting has no stored value. */
 export const DEFAULT_PROVIDER: ProviderId = "mymemory";
@@ -98,6 +120,8 @@ export interface TranslationSettings {
   deepLToken: string;
   deepLProxyUrl: string;
   deepLGlossaryId: string;
+  providerChain: boolean;
+  providers: Record<ProviderId, ProviderPreference>;
 }
 
 function languageChoices() {
@@ -118,25 +142,36 @@ function providerChoices() {
   return Object.fromEntries(PROVIDER_IDS.map((provider) => [provider, providerLabelKey(provider)]));
 }
 
-function registerString(key: string, name: string, value: string, choices?: Record<string, string>) {
+function registerString(key: string, name: string, value: string, choices?: Record<string, string>, config = true) {
   game.settings.register(MODULE_ID, key, {
     name: translationKey(`Translation.Settings.${name}.Name`),
     hint: translationKey(`Translation.Settings.${name}.Hint`),
     scope: "world",
-    config: true,
+    config,
     type: String,
     default: value,
     ...(choices ? { choices } : {}),
   });
 }
 
-function registerBoolean(key: string, name: string, value: boolean) {
+function registerBoolean(key: string, name: string, value: boolean, config = true) {
   game.settings.register(MODULE_ID, key, {
     name: translationKey(`Translation.Settings.${name}.Name`),
     hint: translationKey(`Translation.Settings.${name}.Hint`),
     scope: "world",
-    config: true,
+    config,
     type: Boolean,
+    default: value,
+  });
+}
+
+function registerNumber(key: string, name: string, value: number, config = true) {
+  game.settings.register(MODULE_ID, key, {
+    name: translationKey(`Translation.Settings.${name}.Name`),
+    hint: translationKey(`Translation.Settings.${name}.Hint`),
+    scope: "world",
+    config,
+    type: Number,
     default: value,
   });
 }
@@ -171,6 +206,11 @@ export function registerTranslationSettings() {
   registerString(TRANSLATION_SETTING_KEYS.deepLToken, "DeepLToken", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLProxyUrl, "DeepLProxyUrl", "");
   registerString(TRANSLATION_SETTING_KEYS.deepLGlossaryId, "DeepLGlossaryId", "");
+  registerBoolean(TRANSLATION_SETTING_KEYS.providerChain, "ProviderChain", false);
+  for (const [index, provider] of PROVIDER_IDS.entries()) {
+    registerBoolean(providerSettingKey(provider, "enabled"), "ProviderEnabled", true, false);
+    registerNumber(providerSettingKey(provider, "priority"), "ProviderPriority", index + 1, false);
+  }
 }
 
 function readSetting<T>(key: string, fallback: T): T {
@@ -190,6 +230,18 @@ function readInstances(value: string) {
     .split(",")
     .map((instance) => instance.trim())
     .filter((instance) => instance.length > 0);
+}
+
+/** Read the enabled state and the chain priority of every provider. */
+function readProviderPreferences() {
+  const preferences = {} as Record<ProviderId, ProviderPreference>;
+  for (const [index, provider] of PROVIDER_IDS.entries()) {
+    preferences[provider] = {
+      enabled: Boolean(readSetting(providerSettingKey(provider, "enabled"), true)),
+      priority: Number(readSetting(providerSettingKey(provider, "priority"), index + 1)),
+    };
+  }
+  return preferences;
 }
 
 /** Read the stored translation preferences once for a translation run. */
@@ -214,5 +266,7 @@ export function readTranslationSettings(): TranslationSettings {
     deepLToken: readSetting(TRANSLATION_SETTING_KEYS.deepLToken, ""),
     deepLProxyUrl: readSetting(TRANSLATION_SETTING_KEYS.deepLProxyUrl, ""),
     deepLGlossaryId: readSetting(TRANSLATION_SETTING_KEYS.deepLGlossaryId, ""),
+    providerChain: Boolean(readSetting(TRANSLATION_SETTING_KEYS.providerChain, false)),
+    providers: readProviderPreferences(),
   };
 }

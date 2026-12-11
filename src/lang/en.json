@@ -29,6 +29,7 @@
         "Select": "Active provider",
         "Ready": "Token configured",
         "TokenMissing": "Token missing",
+        "Disabled": "Disabled",
         "NoKey": "No account required",
         "Instances": "{count} instance(s) configured",
         "Endpoint": "Endpoint: {endpoint}",
@@ -38,6 +39,13 @@
         "Docs": "Documentation",
         "DocsLabel": "Open the {provider} documentation",
         "SettingsHint": "The language and output options stay in Foundry's settings page. A field is saved when you leave it."
+      },
+      "Chain": {
+        "Title": "Translation chain",
+        "Hint": "With the chain enabled, every enabled provider is used in the order of its priority: when an engine has no key, has finished its quota, or cannot be reached, the next one translates the document.",
+        "Label": "Use the translation chain",
+        "Order": "Enabled providers are tried in this order. A priority of 1 is tried first, 10 last.",
+        "Empty": "No provider is enabled, so the translate buttons do nothing. Enable at least one provider in its tab."
       }
     },
     "Warnings": {
@@ -94,6 +102,19 @@
         "DeepLGlossaryId": {
           "Name": "DeepL Glossary ID",
           "Hint": "Identifier of a glossary of your DeepL account, for example def3a26b-3e84-45b3-84ae-0c0aaf3525f7. The glossary needs a dictionary for the source and target language pair of the translation. Leave it empty to translate without a glossary."
+        },
+        "ProviderChain": {
+          "Name": "Translation Chain",
+          "Hint": "Use every enabled provider in the order of its priority, so a provider without a key, with an exhausted quota, or unreachable hands the document to the next one."
+        },
+        "ProviderEnabled": {
+          "Name": "Enabled",
+          "Hint": "Let this provider translate. A disabled provider is skipped, also when the translation chain is enabled."
+        },
+        "ProviderPriority": {
+          "Name": "Priority",
+          "Hint": "Place of this provider in the translation chain. 1 is tried first, 10 last.",
+          "Note": "Used only for the translation chain when enabled."
         },
         "TargetLanguage": {
           "Name": "Target Language",
@@ -165,6 +186,10 @@
           "Title": "DeepL Token missing",
           "Content": "Error: No DeepL token found.<br>Please add a DeepL Token in the module settings."
         },
+        "NoProvider": {
+          "Title": "No provider available",
+          "Content": "No translation provider can translate, so nothing was translated.<br>Enable at least one provider in the module settings, and fill the key or the endpoint that provider needs."
+        },
         "Selection": {
           "Title": "Translation",
           "Close": "Close Translation"
@@ -181,6 +206,7 @@
         "InvalidToken": "Your token is invalid. Please check the token of the selected translation provider.",
         "Glossary": "The DeepL glossary has no dictionary for the language pair of this translation. Check the glossary of your DeepL account, or clear the glossary setting.",
         "ProviderUnavailable": "The translation service is not reachable. Check the endpoint or the instances of the selected provider and try again.",
+        "NoProvider": "No translation provider can translate. Enable at least one provider in the module settings, and fill the key or the endpoint it needs.",
         "Unknown": "The translation failed for an unknown reason. See the browser console for details."
       }
     }

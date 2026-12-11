@@ -4,6 +4,13 @@
  */
 
 import { translationKey } from "../../../constants.ts";
+import {
+  DailyLimitError,
+  InvalidTokenError,
+  ProviderUnavailableError,
+  QuotaExceededError,
+  TooManyRequestsError,
+} from "../errors.ts";
 
 /** Translation engines supported by the module, in the order shown in the settings. */
 export const PROVIDER_IDS = ["mymemory", "lingva", "libretranslate", "deepl"] as const;
@@ -39,6 +46,13 @@ export interface TranslationProvider {
   readonly supportsNativeHtml: boolean;
   /** Longest text sent in one request, in characters. */
   readonly maxChunkLength: number;
+  /** Whether the engine is configured enough to receive a request. */
+  isReady(): boolean;
+  /**
+   * Report whether a failure of this engine hands the request to the next one.
+   * @param error Failure raised by {@link translate}.
+   */
+  shouldFallback(error: unknown): boolean;
   /**
    * Translate one request.
    * @param request Text, languages, and format of the request.
@@ -68,4 +82,30 @@ export function providerLabelKey(provider: ProviderId) {
  */
 export function providerRequiresToken(provider: ProviderId) {
   return provider === "deepl";
+}
+
+/**
+ * Report whether a failure justifies trying the next provider of the chain.
+ * A quota, a daily limit, a rate limit, a rejected key, and an unreachable
+ * service are failures of that engine, not of the translation itself.
+ * @param error Failure raised by a provider.
+ */
+export function isFallbackError(error: unknown) {
+  return (
+    error instanceof QuotaExceededError ||
+    error instanceof DailyLimitError ||
+    error instanceof TooManyRequestsError ||
+    error instanceof InvalidTokenError ||
+    error instanceof ProviderUnavailableError
+  );
+}
+
+/**
+ * Report whether a failure leaves the provider unusable for the rest of the run.
+ * A quota, a daily limit, and a rejected key need operator action, so the chain
+ * stops asking that engine until the next run.
+ * @param error Failure raised by a provider.
+ */
+export function isExhaustedError(error: unknown) {
+  return error instanceof QuotaExceededError || error instanceof DailyLimitError || error instanceof InvalidTokenError;
 }

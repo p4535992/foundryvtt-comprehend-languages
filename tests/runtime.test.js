@@ -108,6 +108,15 @@ test("lifecycle exposes the public API and active socket after services are read
       { namespace: MODULE_ID, key: "deepl-token" },
       { namespace: MODULE_ID, key: "deepl-proxy-url" },
       { namespace: MODULE_ID, key: "deepl-glossary-id" },
+      { namespace: MODULE_ID, key: "provider-chain" },
+      { namespace: MODULE_ID, key: "mymemory-enabled" },
+      { namespace: MODULE_ID, key: "mymemory-priority" },
+      { namespace: MODULE_ID, key: "lingva-enabled" },
+      { namespace: MODULE_ID, key: "lingva-priority" },
+      { namespace: MODULE_ID, key: "libretranslate-enabled" },
+      { namespace: MODULE_ID, key: "libretranslate-priority" },
+      { namespace: MODULE_ID, key: "deepl-enabled" },
+      { namespace: MODULE_ID, key: "deepl-priority" },
     ],
   );
   assert.deepEqual(registeredKeybindings, [{ namespace: MODULE_ID, action: "translate-highlighted-text" }]);
@@ -350,8 +359,27 @@ test("the settings application manages the real client debug setting", async (t)
   assert.equal(context.activeProvider.status, translationKey("Application.Providers.NoKey"));
   assert.deepEqual(
     context.activeProvider.fields.map((field) => [field.key, field.type]),
-    [["mymemory-email", "text"]],
+    [
+      ["mymemory-enabled", "checkbox"],
+      ["mymemory-priority", "priority"],
+      ["mymemory-email", "text"],
+    ],
   );
+  assert.equal(context.activeProvider.fields[0].isCheckbox, true);
+  assert.equal(context.activeProvider.fields[0].kind, "boolean");
+  assert.equal(context.activeProvider.fields[1].isPriority, true);
+  assert.equal(context.activeProvider.fields[1].kind, "number");
+  assert.deepEqual(
+    context.activeProvider.fields[1].options.map((option) => option.value),
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+  );
+  assert.equal(context.chain.enabled, false);
+  assert.deepEqual(
+    context.chain.order.map((provider) => provider.id),
+    ["mymemory", "lingva", "libretranslate", "deepl"],
+  );
+  assert.equal(context.labels.chainTitle, translationKey("Application.Chain.Title"));
+  assert.equal(context.labels.chainLabel, translationKey("Application.Chain.Label"));
   assert.equal(context.labels.providersSelect, translationKey("Application.Providers.Select"));
   assert.equal(context.labels.providerDocs, translationKey("Application.Providers.Docs"));
   assert.equal(context.activeProvider.docsUrl, "https://mymemory.translated.net/doc/usagelimits.php");
@@ -364,13 +392,16 @@ test("the settings application manages the real client debug setting", async (t)
   const missing = await application._prepareContext({});
   assert.deepEqual(
     missing.activeProvider.fields.map((field) => field.key),
-    ["deepl-token", "deepl-proxy-url", "formality", "deepl-glossary-id"],
+    ["deepl-enabled", "deepl-priority", "deepl-token", "deepl-proxy-url", "formality", "deepl-glossary-id"],
   );
   assert.equal(missing.activeProvider.status, translationKey("Application.Providers.TokenMissing"));
 
   stored["deepl-token"] = "secret";
   stored.formality = "prefer_more";
   stored["deepl-glossary-id"] = "def3a26b-3e84-45b3-84ae-0c0aaf3525f7";
+  stored["deepl-enabled"] = true;
+  stored["deepl-priority"] = 1;
+  stored["mymemory-priority"] = 2;
   const configured = await application._prepareContext({});
   assert.equal(configured.activeProvider.id, "deepl");
   assert.equal(configured.activeProvider.status, translationKey("Application.Providers.Ready"));
@@ -378,19 +409,37 @@ test("the settings application manages the real client debug setting", async (t)
     configured.providers.map((provider) => provider.active),
     [false, false, false, true],
   );
-  assert.equal(configured.activeProvider.fields[0].value, "secret");
-  assert.equal(configured.activeProvider.fields[0].type, "password");
-  assert.equal(configured.activeProvider.fields[1].value, "");
-  assert.equal(configured.activeProvider.fields[2].isChoice, true);
+  assert.equal(configured.activeProvider.fields[0].checked, true);
   assert.deepEqual(
-    configured.activeProvider.fields[2].options.map((option) => [option.value, option.selected]),
+    configured.activeProvider.fields[1].options.filter((option) => option.selected).map((option) => option.value),
+    ["1"],
+  );
+  assert.equal(configured.activeProvider.fields[2].value, "secret");
+  assert.equal(configured.activeProvider.fields[2].type, "password");
+  assert.equal(configured.activeProvider.fields[3].value, "");
+  assert.equal(configured.activeProvider.fields[4].isChoice, true);
+  assert.deepEqual(
+    configured.activeProvider.fields[4].options.map((option) => [option.value, option.selected]),
     [
       ["prefer_more", true],
       ["prefer_less", false],
     ],
   );
-  assert.equal(configured.activeProvider.fields[3].type, "text");
-  assert.equal(configured.activeProvider.fields[3].value, "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
+  assert.equal(configured.activeProvider.fields[5].type, "text");
+  assert.equal(configured.activeProvider.fields[5].value, "def3a26b-3e84-45b3-84ae-0c0aaf3525f7");
+  assert.deepEqual(
+    configured.chain.order.map((provider) => provider.id),
+    ["deepl", "mymemory", "lingva", "libretranslate"],
+  );
+
+  stored["deepl-enabled"] = false;
+  const disabled = await application._prepareContext({});
+  assert.equal(disabled.activeProvider.status, translationKey("Application.Providers.Disabled"));
+  assert.deepEqual(
+    disabled.chain.order.map((provider) => provider.id),
+    ["mymemory", "lingva", "libretranslate"],
+  );
+  stored["deepl-enabled"] = true;
 
   const docs = {};
   for (const provider of ["mymemory", "lingva", "libretranslate", "deepl"]) {
@@ -406,9 +455,16 @@ test("the settings application manages the real client debug setting", async (t)
 
   await application.updateSetting("deepl-token", "rotated");
   assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "deepl-token", value: "rotated" });
+  await application.updateSetting("deepl-enabled", false, "boolean");
+  assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "deepl-enabled", value: false });
+  await application.updateSetting("deepl-priority", "7", "number");
+  assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "deepl-priority", value: 7 });
+  await application.updateSetting("provider-chain", true, "boolean");
+  assert.deepEqual(writes.at(-1), { namespace: MODULE_ID, key: "provider-chain", value: true });
   globalThis.game.user.isGM = false;
+  const writeCount = writes.length;
   await application.updateSetting("deepl-token", "ignored");
-  assert.equal(writes.at(-1).value, "rotated");
+  assert.equal(writes.length, writeCount);
 });
 
 test("the fallback preserves method context, arguments, return values, and an inherited method", (t) => {

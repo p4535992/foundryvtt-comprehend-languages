@@ -54,7 +54,7 @@
         flex-wrap: wrap;
         gap: 0.4rem;
 
-        button[aria-pressed="true"] {
+        button[aria-selected="true"] {
             border-width: 2px;
             border-color: var(--color-border-highlight, #ff6400);
             font-weight: 700;
@@ -104,9 +104,56 @@
             font-weight: 700;
         }
 
+        .module-settings__label-note {
+            font-weight: 400;
+            font-style: italic;
+            font-size: 0.75rem;
+            opacity: 0.75;
+        }
+
         input {
             width: 100%;
         }
+    }
+
+    .module-settings__field--checkbox {
+        label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        input {
+            width: auto;
+            margin: 0;
+        }
+    }
+
+    .module-settings__chain {
+        display: grid;
+        gap: 0.6rem;
+
+        h3 {
+            margin: 0;
+            border: 0;
+        }
+
+        p {
+            margin: 0;
+            line-height: 1.5;
+        }
+    }
+
+    .module-settings__chain-order {
+        margin: 0;
+        padding-left: 1.4rem;
+        line-height: 1.5;
+    }
+
+    .module-settings__warning {
+        margin: 0;
+        font-weight: 700;
+        color: var(--color-level-warning, #b8860b);
     }
 
     .module-settings__choices {

@@ -9,6 +9,7 @@ import {
   DailyLimitError,
   GlossaryError,
   InvalidTokenError,
+  NoProviderEnabledError,
   ProviderUnavailableError,
   QuotaExceededError,
   TooManyRequestsError,
@@ -35,6 +36,9 @@ export function describeTranslationError(error: unknown) {
   if (error instanceof DailyLimitError) return game.i18n.localize(translationKey("Translation.Errors.DailyLimit"));
   if (error instanceof InvalidTokenError) return game.i18n.localize(translationKey("Translation.Errors.InvalidToken"));
   if (error instanceof GlossaryError) return game.i18n.localize(translationKey("Translation.Errors.Glossary"));
+  if (error instanceof NoProviderEnabledError) {
+    return game.i18n.localize(translationKey("Translation.Errors.NoProvider"));
+  }
   if (error instanceof ProviderUnavailableError) {
     return game.i18n.localize(translationKey("Translation.Errors.ProviderUnavailable"));
   }
@@ -49,6 +53,17 @@ export function showTokenMissingDialog() {
   const content = game.i18n.localize(translationKey("Translation.Dialogs.TokenMissing.Content"));
   openDialog({
     window: { title: translationKey("Translation.Dialogs.TokenMissing.Title") },
+    content: `<p>${content}</p>`,
+    buttons: [closeButton()],
+    modal: true,
+  });
+}
+
+/** Tell the user that no provider is enabled, so the translation cannot run. */
+export function showNoProviderDialog() {
+  const content = game.i18n.localize(translationKey("Translation.Dialogs.NoProvider.Content"));
+  openDialog({
+    window: { title: translationKey("Translation.Dialogs.NoProvider.Title") },
     content: `<p>${content}</p>`,
     buttons: [closeButton()],
     modal: true,
