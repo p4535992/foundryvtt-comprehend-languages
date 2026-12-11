@@ -21,6 +21,8 @@ The build copies static resources explicitly. It transforms the `__MODULE_ID__` 
 
 Assets imported through TypeScript or styles are emitted under `scripts/generated-assets/`. This separate namespace keeps Vite-generated files safe when the static `assets/` directory is synchronized.
 
+Every file under `src/lang/` keeps the keys of `lang/en.json`, which is the source language, and `src/module.json` declares each one under `languages` with a `lang` code that `Intl` accepts and a `name` in that language. `build/check-source.ts` validates the root namespace and the structure of every declared file, while Foundry falls back to English for a key a translation does not provide.
+
 Keep runtime imports relative and use the `.ts` extension for TypeScript modules. Read runtime identity from the literal exports in `src/scripts/constants.ts`. Keep `MODULE_ID`, `MODULE_TITLE`, and `MODULE_VERSION` consistent with `src/module.json` and `package.json`. `build/identity.ts` validates that three-file contract before generating resources.
 
 ## Local setup

@@ -1,0 +1,233 @@
+{
+  "__MODULE_ID__": {
+    "Settings": {
+      "ReportIssue": "Ein Problem melden",
+      "Debug": {
+        "Name": "Debug-Protokollierung aktivieren",
+        "Hint": "Schreibt zusätzliche Meldungen des Moduls in die Konsole dieses Browsers. Die globale Hook-Debug-Protokollierung von Foundry bleibt unverändert."
+      },
+      "Reset": {
+        "Name": "Standardwerte wiederherstellen",
+        "Label": "Einstellungen auf die Standardwerte zurücksetzen",
+        "Confirm": "Einstellungen zurücksetzen",
+        "Cancel": "Abbrechen",
+        "Prompt": "Die sichtbaren Einstellungen dieses Moduls auf ihre Standardwerte zurücksetzen? Welteinstellungen gelten für alle. Persönliche Einstellungen gelten für deinen Benutzer oder deinen Browser. Speichere andere ausstehende Änderungen, bevor du fortfährst."
+      }
+    },
+    "Application": {
+      "Title": "Moduleinstellungen",
+      "Description": "Verwaltet die Diagnose dieses Moduls für den aktuellen Client.",
+      "DebugLabel": "Debug-Protokollierung",
+      "Enabled": "Aktiviert",
+      "Disabled": "Deaktiviert",
+      "EnableDebug": "Debug-Protokollierung aktivieren",
+      "DisableDebug": "Debug-Protokollierung deaktivieren",
+      "Note": "Für diesen Client gespeichert.",
+      "Providers": {
+        "Title": "Übersetzungsdienste",
+        "Hint": "Der Dienst ist eine Welteinstellung. Wähle die Engine, dann fülle unten die Einstellungen dieses Dienstes aus.",
+        "Select": "Aktiver Dienst",
+        "Ready": "Token konfiguriert",
+        "TokenMissing": "Token fehlt",
+        "Disabled": "Deaktiviert",
+        "NoKey": "Kein Konto erforderlich",
+        "Instances": "{count} Instanzen konfiguriert",
+        "Endpoint": "Endpunkt: {endpoint}",
+        "Configure": "Dienste konfigurieren",
+        "ConfigureHint": "Wähle die Engine und fülle nur die Einstellungen dieses Dienstes aus.",
+        "ReadOnly": "Nur ein Gamemaster kann die Einstellungen des Dienstes ändern.",
+        "Docs": "Dokumentation",
+        "DocsLabel": "Dokumentation zu {provider} öffnen",
+        "SettingsHint": "Die Sprach- und Ausgabeoptionen bleiben auf der Einstellungsseite von Foundry. Ein Feld wird gespeichert, wenn du es verlässt."
+      },
+      "Chain": {
+        "Title": "Übersetzungskette",
+        "Hint": "Mit aktivierter Kette wird jeder aktivierte Dienst in der Reihenfolge seiner Priorität verwendet: Hat eine Engine keinen Schlüssel, ist ihr Kontingent erschöpft oder ist sie nicht erreichbar, übersetzt der nächste Dienst das Dokument.",
+        "Label": "Übersetzungskette verwenden",
+        "Order": "Die aktivierten Dienste werden in dieser Reihenfolge versucht. Priorität 1 wird zuerst versucht, 10 zuletzt.",
+        "Empty": "Kein Dienst ist aktiviert, daher bewirken die Übersetzungsschaltflächen nichts. Aktiviere mindestens einen Dienst in seinem Tab."
+      }
+    },
+    "Warnings": {
+      "LibWrapperFallback": "Dieses Modul verwendet seinen einfachen libWrapper-Fallback. Aktiviere das libWrapper-Modul, um die Kompatibilität mit anderen Modulen zu verbessern."
+    },
+    "Errors": {
+      "Operation": "{operation} ist fehlgeschlagen. Details stehen in der Browser-Konsole."
+    },
+    "Translation": {
+      "HeaderControl": {
+        "Label": "Übersetzen"
+      },
+      "Keybinding": {
+        "Name": "Markierten Text übersetzen",
+        "Hint": "Übersetzt den aktuell markierten Text und zeigt das Ergebnis in einem Dialog."
+      },
+
+      "Settings": {
+        "Provider": {
+          "Name": "Übersetzungsdienst",
+          "Hint": "Engine, mit der die Dokumente übersetzt werden. MyMemory braucht kein Konto, Lingva nutzt öffentliche Instanzen, LibreTranslate braucht seinen Endpunkt und DeepL braucht sein Token."
+        },
+        "SourceLanguage": {
+          "Name": "Ausgangssprache",
+          "Hint": "Die Sprache, in der die Dokumente geschrieben sind, oder die automatische Erkennung, wo der Dienst sie unterstützt."
+        },
+        "PreserveHtml": {
+          "Name": "HTML beibehalten",
+          "Hint": "Behält die Formatierung, die Dokumentverlinkungen und die Inline-Würfe des Originaltextes. Ist die Option deaktiviert, ersetzt der übersetzte Text den gesamten Inhalt als reinen Text."
+        },
+        "MyMemoryEmail": {
+          "Name": "MyMemory-E-Mail",
+          "Hint": "Optionale Adresse, die an MyMemory gesendet wird, um das kostenlose Tageskontingent zu erweitern."
+        },
+        "LingvaInstances": {
+          "Name": "Lingva-Instanzen",
+          "Hint": "Kommagetrennte Basis-URLs der Lingva-Instanzen, die der Reihe nach versucht werden, bis eine antwortet."
+        },
+        "LibreTranslateEndpoint": {
+          "Name": "LibreTranslate-Endpunkt",
+          "Hint": "Vollständige URL des /translate-Endpunkts von LibreTranslate, zum Beispiel ein Server im lokalen Netzwerk."
+        },
+        "LibreTranslateToken": {
+          "Name": "LibreTranslate-Token",
+          "Hint": "Optionaler API-Schlüssel des LibreTranslate-Servers."
+        },
+        "DeepLProxyUrl": {
+          "Name": "DeepL-Proxy-URL",
+          "Hint": "Optionales CORS-Proxy-Präfix für DeepL. Leer lassen, um den Proxy dieses Moduls zu verwenden."
+        },
+        "DeepLToken": {
+          "Name": "DeepL-Token",
+          "Hint": "Trage hier den Authentifizierungsschlüssel der DeepL-API ein."
+        },
+        "DeepLGlossaryId": {
+          "Name": "DeepL-Glossar-ID",
+          "Hint": "Kennung eines Glossars deines DeepL-Kontos, zum Beispiel def3a26b-3e84-45b3-84ae-0c0aaf3525f7. Das Glossar braucht ein Wörterbuch für das Sprachpaar der Übersetzung. Leer lassen, um ohne Glossar zu übersetzen."
+        },
+        "MicrosoftToken": {
+          "Name": "Microsoft-Translator-Schlüssel",
+          "Hint": "Abonnementschlüssel deiner Azure-Translator-Ressource, zum Beispiel 0123456789abcdef0123456789abcdef."
+        },
+        "MicrosoftRegion": {
+          "Name": "Microsoft-Translator-Region",
+          "Hint": "Region der Azure-Ressource, zum Beispiel westeurope oder eastus. Ein regionaler oder Multi-Service-Schlüssel wird ohne sie abgelehnt; bei einem globalen Schlüssel bleibt sie leer."
+        },
+        "MicrosoftProxyUrl": {
+          "Name": "Microsoft-Translator-Endpunkt",
+          "Hint": "Endpunkt-Präfix der Anfragen, zum Beispiel ein Proxy, der den CORS-Header hinzufügt. Leer lassen, um den Microsoft-Endpunkt direkt aufzurufen."
+        },
+        "ProviderChain": {
+          "Name": "Übersetzungskette",
+          "Hint": "Verwendet jeden aktivierten Dienst in der Reihenfolge seiner Priorität, sodass ein Dienst ohne Schlüssel, mit erschöpftem Kontingent oder ohne Verbindung das Dokument an den nächsten weitergibt."
+        },
+        "ProviderEnabled": {
+          "Name": "Aktiviert",
+          "Hint": "Lässt diesen Dienst übersetzen. Ein deaktivierter Dienst wird übersprungen, auch wenn die Übersetzungskette aktiviert ist."
+        },
+        "ProviderPriority": {
+          "Name": "Priorität",
+          "Hint": "Position dieses Dienstes in der Übersetzungskette. 1 wird zuerst versucht, 10 zuletzt.",
+          "Note": "Wird nur für die Übersetzungskette verwendet, wenn sie aktiviert ist."
+        },
+        "TargetLanguage": {
+          "Name": "Zielsprache",
+          "Hint": "Die Sprache, in der die übersetzten Dokumente geschrieben werden."
+        },
+        "Formality": {
+          "Name": "Förmlichkeit",
+          "Hint": "Wie förmlich die Übersetzungen sein sollen, wenn die Zielsprache es unterstützt.",
+          "More": "Förmlicher bevorzugen",
+          "Less": "Weniger förmlich bevorzugen"
+        },
+        "InPlace": {
+          "Name": "An Ort und Stelle übersetzen (Original überschreiben)",
+          "Hint": "Überschreibt das Originaldokument mit dem übersetzten Text. Die Einstellungen für separaten Ordner, Ordnernamen und Dokumentnamen werden dabei ignoriert."
+        },
+        "SeparateFolder": {
+          "Name": "Separater Ordner",
+          "Hint": "Legt die übersetzten Dokumente und Gegenstände in einem eigenen Ordner ab."
+        },
+        "TranslateFolderName": {
+          "Name": "Ordnernamen übersetzen",
+          "Hint": "Übersetzt auch den Namen des separaten Ordners. Erfordert die Einstellung Separater Ordner."
+        },
+        "TranslateDocumentNames": {
+          "Name": "Dokumentnamen übersetzen",
+          "Hint": "Übersetzt die Namen von Journalen, Journalseiten und Gegenständen und lässt das Sprachpräfix weg."
+        },
+        "LinkRedirect": {
+          "Name": "Übersetzte Dokumente über Links öffnen",
+          "Hint": "Ein Link zu einem Journaleintrag, einer Journalseite, einem Gegenstand oder einem Akteur öffnet die übersetzte Kopie der Zielsprache, wenn die Welt eine hat. Die Originaldokumente werden nie verändert, und ein Link bleibt auf dem Original, wenn keine Übersetzung existiert."
+        }
+      },
+
+      "Providers": {
+        "MyMemory": "MyMemory (kein Konto)",
+        "Lingva": "Lingva (öffentliche Instanzen)",
+        "LibreTranslate": "LibreTranslate (eigener Endpunkt)",
+        "DeepL": "DeepL (API-Token)",
+        "Microsoft": "Microsoft Translator (Azure-Schlüssel)"
+      },
+      "Languages": {
+        "Auto": "Automatisch erkennen",
+        "BG": "Bulgarisch",
+        "CS": "Tschechisch",
+        "DA": "Dänisch",
+        "DE": "Deutsch",
+        "EL": "Griechisch",
+        "EN": "Englisch",
+        "ES": "Spanisch",
+        "ET": "Estnisch",
+        "FI": "Finnisch",
+        "FR": "Französisch",
+        "HU": "Ungarisch",
+        "IT": "Italienisch",
+        "JA": "Japanisch",
+        "LT": "Litauisch",
+        "LV": "Lettisch",
+        "NL": "Niederländisch",
+        "PL": "Polnisch",
+        "PT": "Portugiesisch (gemischte portugiesische Varianten)",
+        "RO": "Rumänisch",
+        "RU": "Russisch",
+        "SK": "Slowakisch",
+        "SL": "Slowenisch",
+        "SV": "Schwedisch",
+        "ZH": "Chinesisch"
+      },
+      "Notifications": {
+        "Started": "[Comprehend Languages] Übersetzung von {document} gestartet",
+        "WorkingOn": "[Comprehend Languages] Übersetze {document}",
+        "NothingToTranslate": "[Comprehend Languages] In {document} gibt es nichts zu übersetzen"
+      },
+      "Dialogs": {
+        "TokenMissing": {
+          "Title": "DeepL-Token fehlt",
+          "Content": "Fehler: Kein DeepL-Token gefunden.<br>Bitte trage ein DeepL-Token in den Moduleinstellungen ein."
+        },
+        "NoProvider": {
+          "Title": "Kein Dienst verfügbar",
+          "Content": "Kein Übersetzungsdienst kann übersetzen, daher wurde nichts übersetzt.<br>Aktiviere mindestens einen Dienst in den Moduleinstellungen und trage den Schlüssel oder den Endpunkt ein, den dieser Dienst braucht."
+        },
+        "Selection": {
+          "Title": "Übersetzung",
+          "Close": "Übersetzung schließen"
+        },
+        "Error": {
+          "Title": "Fehler bei der Übersetzung",
+          "Close": "OK"
+        }
+      },
+      "Errors": {
+        "TooManyRequests": "Der Übersetzungsdienst hat zu viele Anfragen erhalten. Warte einen Moment und versuche es erneut.",
+        "QuotaExceeded": "Du hast das monatliche Kontingent der DeepL-API überschritten. Ab dem nächsten Monat kannst du wieder übersetzen. Weitere Informationen findest du in deinem Konto auf der DeepL-Website.",
+        "DailyLimit": "Das kostenlose Tageskontingent des Übersetzungsdienstes ist erschöpft. Versuche es morgen erneut oder wähle einen anderen Dienst.",
+        "InvalidToken": "Dein Token ist ungültig. Prüfe das Token des ausgewählten Übersetzungsdienstes.",
+        "Glossary": "Das DeepL-Glossar hat kein Wörterbuch für das Sprachpaar dieser Übersetzung. Prüfe das Glossar deines DeepL-Kontos oder leere die Glossar-Einstellung.",
+        "ProviderUnavailable": "Der Übersetzungsdienst ist nicht erreichbar. Prüfe den Endpunkt oder die Instanzen des ausgewählten Dienstes und versuche es erneut.",
+        "NoProvider": "Kein Übersetzungsdienst kann übersetzen. Aktiviere mindestens einen Dienst in den Moduleinstellungen und trage den Schlüssel oder den Endpunkt ein, den er braucht.",
+        "Unknown": "Die Übersetzung ist aus unbekanntem Grund fehlgeschlagen. Details stehen in der Browser-Konsole."
+      }
+    }
+  }
+}

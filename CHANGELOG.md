@@ -26,6 +26,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - A fifth translation provider, Microsoft Translator, configured with the subscription key of an Azure Translator resource and the region of that resource: the module posts the protected markup with `textType=html`, converts the stored language codes to the codes of the service (`ZH` becomes `zh-Hans`), and reports a rejected key, an exhausted quota, and a rate-limited request with their own messages.
 - A **Microsoft Translator Endpoint** setting, which routes the requests through a proxy of your own when the browser cannot call the Azure service directly; an empty value calls the service.
 - A Microsoft Translator tab in the module settings window, with the key, the region, the endpoint, the enabled checkbox, the chain priority, and the status of the engine.
+- Translations of the module interface in German, Spanish, French, Italian, Japanese, and Brazilian Portuguese, each keeping the keys of the English source file and declared in the manifest, so Foundry offers them in its language dropdown.
 
 ### Changed
 

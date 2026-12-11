@@ -1,0 +1,233 @@
+{
+  "__MODULE_ID__": {
+    "Settings": {
+      "ReportIssue": "Signaler un problème",
+      "Debug": {
+        "Name": "Activer la journalisation de débogage",
+        "Hint": "Écrit des messages supplémentaires du module dans la console de ce navigateur. Le débogage global des hooks de Foundry reste inchangé."
+      },
+      "Reset": {
+        "Name": "Rétablir les valeurs par défaut",
+        "Label": "Rétablir les paramètres par défaut",
+        "Confirm": "Rétablir les paramètres",
+        "Cancel": "Annuler",
+        "Prompt": "Rétablir les valeurs par défaut des paramètres visibles de ce module ? Les paramètres de monde s’appliquent à tout le monde. Les paramètres personnels s’appliquent à votre utilisateur ou à votre navigateur. Enregistrez les autres modifications en attente avant de continuer."
+      }
+    },
+    "Application": {
+      "Title": "Paramètres du module",
+      "Description": "Gère les diagnostics de ce module pour le client actuel.",
+      "DebugLabel": "Journalisation de débogage",
+      "Enabled": "Activé",
+      "Disabled": "Désactivé",
+      "EnableDebug": "Activer la journalisation de débogage",
+      "DisableDebug": "Désactiver la journalisation de débogage",
+      "Note": "Enregistré pour ce client.",
+      "Providers": {
+        "Title": "Fournisseurs de traduction",
+        "Hint": "Le fournisseur est un paramètre de monde. Choisissez le moteur à utiliser, puis remplissez ci-dessous les paramètres de ce fournisseur.",
+        "Select": "Fournisseur actif",
+        "Ready": "Jeton configuré",
+        "TokenMissing": "Jeton manquant",
+        "Disabled": "Désactivé",
+        "NoKey": "Aucun compte requis",
+        "Instances": "{count} instance(s) configurée(s)",
+        "Endpoint": "Point d’accès : {endpoint}",
+        "Configure": "Configurer les fournisseurs",
+        "ConfigureHint": "Choisissez le moteur à utiliser et remplissez uniquement les paramètres de ce fournisseur.",
+        "ReadOnly": "Seul un Gamemaster peut modifier les paramètres du fournisseur.",
+        "Docs": "Documentation",
+        "DocsLabel": "Ouvrir la documentation de {provider}",
+        "SettingsHint": "Les options de langue et de sortie restent dans la page des paramètres de Foundry. Un champ est enregistré lorsque vous le quittez."
+      },
+      "Chain": {
+        "Title": "Chaîne de traduction",
+        "Hint": "Avec la chaîne activée, chaque fournisseur activé est utilisé dans l’ordre de sa priorité : lorsqu’un moteur n’a pas de clé, a épuisé son quota ou est injoignable, le suivant traduit le document.",
+        "Label": "Utiliser la chaîne de traduction",
+        "Order": "Les fournisseurs activés sont essayés dans cet ordre. La priorité 1 est essayée en premier, la 10 en dernier.",
+        "Empty": "Aucun fournisseur n’est activé, donc les boutons de traduction ne font rien. Activez au moins un fournisseur dans son onglet."
+      }
+    },
+    "Warnings": {
+      "LibWrapperFallback": "Ce module utilise son repli libWrapper de base. Activez le module libWrapper pour améliorer la compatibilité avec les autres modules."
+    },
+    "Errors": {
+      "Operation": "{operation} a échoué. Consultez la console du navigateur pour plus de détails."
+    },
+    "Translation": {
+      "HeaderControl": {
+        "Label": "Traduire"
+      },
+      "Keybinding": {
+        "Name": "Traduire le texte sélectionné",
+        "Hint": "Traduit le texte actuellement sélectionné et affiche le résultat dans une boîte de dialogue."
+      },
+
+      "Settings": {
+        "Provider": {
+          "Name": "Fournisseur de traduction",
+          "Hint": "Moteur utilisé pour traduire les documents. MyMemory ne demande aucun compte, Lingva utilise des instances publiques, LibreTranslate a besoin de son point d’accès et DeepL de son jeton."
+        },
+        "SourceLanguage": {
+          "Name": "Langue source",
+          "Hint": "La langue dans laquelle les documents sont écrits, ou la détection automatique là où le fournisseur la prend en charge."
+        },
+        "PreserveHtml": {
+          "Name": "Conserver le HTML",
+          "Hint": "Conserve la mise en forme, les liens vers les documents et les jets en ligne du texte original. Lorsque l’option est désactivée, le texte traduit remplace tout le contenu en texte brut."
+        },
+        "MyMemoryEmail": {
+          "Name": "Courriel MyMemory",
+          "Hint": "Adresse facultative envoyée à MyMemory pour étendre son quota quotidien gratuit."
+        },
+        "LingvaInstances": {
+          "Name": "Instances Lingva",
+          "Hint": "URL de base des instances Lingva séparées par des virgules, essayées dans l’ordre jusqu’à ce que l’une réponde."
+        },
+        "LibreTranslateEndpoint": {
+          "Name": "Point d’accès LibreTranslate",
+          "Hint": "URL complète du point d’accès /translate de LibreTranslate, par exemple un serveur du réseau local."
+        },
+        "LibreTranslateToken": {
+          "Name": "Jeton LibreTranslate",
+          "Hint": "Clé d’API facultative du serveur LibreTranslate."
+        },
+        "DeepLProxyUrl": {
+          "Name": "URL du proxy DeepL",
+          "Hint": "Préfixe facultatif du proxy CORS pour DeepL. Laissez-le vide pour utiliser le proxy de ce module."
+        },
+        "DeepLToken": {
+          "Name": "Jeton DeepL",
+          "Hint": "Insérez ici la clé d’authentification de l’API DeepL."
+        },
+        "DeepLGlossaryId": {
+          "Name": "ID du glossaire DeepL",
+          "Hint": "Identifiant d’un glossaire de votre compte DeepL, par exemple def3a26b-3e84-45b3-84ae-0c0aaf3525f7. Le glossaire doit avoir un dictionnaire pour la paire de langues de la traduction. Laissez-le vide pour traduire sans glossaire."
+        },
+        "MicrosoftToken": {
+          "Name": "Clé Microsoft Translator",
+          "Hint": "Clé d’abonnement de votre ressource Azure Translator, par exemple 0123456789abcdef0123456789abcdef."
+        },
+        "MicrosoftRegion": {
+          "Name": "Région Microsoft Translator",
+          "Hint": "Région de la ressource Azure, par exemple westeurope ou eastus. Une clé régionale ou multiservice est refusée sans elle ; une clé globale la laisse vide."
+        },
+        "MicrosoftProxyUrl": {
+          "Name": "Point d’accès Microsoft Translator",
+          "Hint": "Préfixe du point d’accès des requêtes, par exemple un proxy qui ajoute l’en-tête CORS. Laissez-le vide pour appeler directement le point d’accès Microsoft."
+        },
+        "ProviderChain": {
+          "Name": "Chaîne de traduction",
+          "Hint": "Utilise chaque fournisseur activé dans l’ordre de sa priorité, de sorte qu’un fournisseur sans clé, au quota épuisé ou injoignable transmet le document au suivant."
+        },
+        "ProviderEnabled": {
+          "Name": "Activé",
+          "Hint": "Laisse ce fournisseur traduire. Un fournisseur désactivé est ignoré, même lorsque la chaîne de traduction est activée."
+        },
+        "ProviderPriority": {
+          "Name": "Priorité",
+          "Hint": "Position de ce fournisseur dans la chaîne de traduction. 1 est essayée en premier, 10 en dernier.",
+          "Note": "Utilisée uniquement pour la chaîne de traduction lorsqu’elle est activée."
+        },
+        "TargetLanguage": {
+          "Name": "Langue cible",
+          "Hint": "La langue dans laquelle les documents traduits sont écrits."
+        },
+        "Formality": {
+          "Name": "Formalité",
+          "Hint": "Le degré de formalité des traductions, lorsque la langue cible le permet.",
+          "More": "Préférer plus formel",
+          "Less": "Préférer moins formel"
+        },
+        "InPlace": {
+          "Name": "Traduire sur place (en écrasant l’original)",
+          "Hint": "Remplace le document original par le texte traduit. Les paramètres de dossier séparé, de nom de dossier et de nom de document sont ignorés tant que cette option est active."
+        },
+        "SeparateFolder": {
+          "Name": "Dossier séparé",
+          "Hint": "Place les documents et les objets traduits dans leur propre dossier."
+        },
+        "TranslateFolderName": {
+          "Name": "Traduire le nom du dossier",
+          "Hint": "Traduit aussi le nom du dossier séparé. Nécessite le paramètre Dossier séparé."
+        },
+        "TranslateDocumentNames": {
+          "Name": "Traduire les noms des documents",
+          "Hint": "Traduit les noms des journaux, des pages de journal et des objets, et omet le préfixe de langue."
+        },
+        "LinkRedirect": {
+          "Name": "Ouvrir les documents traduits depuis les liens",
+          "Hint": "Un lien vers une entrée de journal, une page de journal, un objet ou un acteur ouvre la copie traduite de la langue cible lorsque le monde en possède une. Les documents originaux ne sont jamais modifiés et un lien reste sur l’original lorsqu’aucune traduction n’existe."
+        }
+      },
+
+      "Providers": {
+        "MyMemory": "MyMemory (sans compte)",
+        "Lingva": "Lingva (instances publiques)",
+        "LibreTranslate": "LibreTranslate (point d’accès personnel)",
+        "DeepL": "DeepL (jeton d’API)",
+        "Microsoft": "Microsoft Translator (clé Azure)"
+      },
+      "Languages": {
+        "Auto": "Détecter automatiquement",
+        "BG": "Bulgare",
+        "CS": "Tchèque",
+        "DA": "Danois",
+        "DE": "Allemand",
+        "EL": "Grec",
+        "EN": "Anglais",
+        "ES": "Espagnol",
+        "ET": "Estonien",
+        "FI": "Finnois",
+        "FR": "Français",
+        "HU": "Hongrois",
+        "IT": "Italien",
+        "JA": "Japonais",
+        "LT": "Lituanien",
+        "LV": "Letton",
+        "NL": "Néerlandais",
+        "PL": "Polonais",
+        "PT": "Portugais (variétés portugaises mélangées)",
+        "RO": "Roumain",
+        "RU": "Russe",
+        "SK": "Slovaque",
+        "SL": "Slovène",
+        "SV": "Suédois",
+        "ZH": "Chinois"
+      },
+      "Notifications": {
+        "Started": "[Comprehend Languages] Début de la traduction de {document}",
+        "WorkingOn": "[Comprehend Languages] Traduction de {document} en cours",
+        "NothingToTranslate": "[Comprehend Languages] Rien à traduire dans {document}"
+      },
+      "Dialogs": {
+        "TokenMissing": {
+          "Title": "Jeton DeepL manquant",
+          "Content": "Erreur : aucun jeton DeepL trouvé.<br>Veuillez ajouter un jeton DeepL dans les paramètres du module."
+        },
+        "NoProvider": {
+          "Title": "Aucun fournisseur disponible",
+          "Content": "Aucun fournisseur de traduction ne peut traduire, donc rien n’a été traduit.<br>Activez au moins un fournisseur dans les paramètres du module et renseignez la clé ou le point d’accès dont ce fournisseur a besoin."
+        },
+        "Selection": {
+          "Title": "Traduction",
+          "Close": "Fermer la traduction"
+        },
+        "Error": {
+          "Title": "Erreur pendant la traduction",
+          "Close": "OK"
+        }
+      },
+      "Errors": {
+        "TooManyRequests": "Le service de traduction a reçu trop de requêtes. Patientez un instant et réessayez.",
+        "QuotaExceeded": "Vous avez dépassé le quota mensuel de l’API DeepL. Vous pourrez reprendre la traduction le mois prochain. Pour plus d’informations, consultez votre compte sur le site de DeepL.",
+        "DailyLimit": "Le quota quotidien gratuit du service de traduction est épuisé. Réessayez demain ou choisissez un autre fournisseur.",
+        "InvalidToken": "Votre jeton n’est pas valide. Vérifiez le jeton du fournisseur de traduction sélectionné.",
+        "Glossary": "Le glossaire DeepL n’a pas de dictionnaire pour la paire de langues de cette traduction. Vérifiez le glossaire de votre compte DeepL ou videz le paramètre de glossaire.",
+        "ProviderUnavailable": "Le service de traduction est injoignable. Vérifiez le point d’accès ou les instances du fournisseur sélectionné et réessayez.",
+        "NoProvider": "Aucun fournisseur de traduction ne peut traduire. Activez au moins un fournisseur dans les paramètres du module et renseignez la clé ou le point d’accès dont il a besoin.",
+        "Unknown": "La traduction a échoué pour une raison inconnue. Consultez la console du navigateur pour plus de détails."
+      }
+    }
+  }
+}

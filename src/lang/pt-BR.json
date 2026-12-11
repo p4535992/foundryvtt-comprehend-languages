@@ -1,0 +1,233 @@
+{
+  "__MODULE_ID__": {
+    "Settings": {
+      "ReportIssue": "Relatar um problema",
+      "Debug": {
+        "Name": "Ativar o registro de depuração",
+        "Hint": "Grava mensagens adicionais do módulo no console deste navegador. A depuração global dos hooks do Foundry não muda."
+      },
+      "Reset": {
+        "Name": "Restaurar os valores padrão",
+        "Label": "Restaurar as configurações padrão",
+        "Confirm": "Restaurar as configurações",
+        "Cancel": "Cancelar",
+        "Prompt": "Restaurar os valores padrão das configurações visíveis deste módulo? As configurações do mundo afetam todos. As configurações pessoais se aplicam ao seu usuário ou ao seu navegador. Salve as outras alterações pendentes antes de continuar."
+      }
+    },
+    "Application": {
+      "Title": "Configurações do módulo",
+      "Description": "Gerencia os diagnósticos deste módulo para o cliente atual.",
+      "DebugLabel": "Registro de depuração",
+      "Enabled": "Ativado",
+      "Disabled": "Desativado",
+      "EnableDebug": "Ativar o registro de depuração",
+      "DisableDebug": "Desativar o registro de depuração",
+      "Note": "Salvo para este cliente.",
+      "Providers": {
+        "Title": "Provedores de tradução",
+        "Hint": "O provedor é uma configuração do mundo. Escolha o mecanismo a usar e preencha abaixo as configurações desse provedor.",
+        "Select": "Provedor ativo",
+        "Ready": "Token configurado",
+        "TokenMissing": "Token ausente",
+        "Disabled": "Desativado",
+        "NoKey": "Nenhuma conta necessária",
+        "Instances": "{count} instância(s) configurada(s)",
+        "Endpoint": "Endpoint: {endpoint}",
+        "Configure": "Configurar os provedores",
+        "ConfigureHint": "Escolha o mecanismo a usar e preencha apenas as configurações desse provedor.",
+        "ReadOnly": "Apenas um Gamemaster pode alterar as configurações do provedor.",
+        "Docs": "Documentação",
+        "DocsLabel": "Abrir a documentação do {provider}",
+        "SettingsHint": "As opções de idioma e de saída permanecem na página de configurações do Foundry. Um campo é salvo quando você o deixa."
+      },
+      "Chain": {
+        "Title": "Cadeia de tradução",
+        "Hint": "Com a cadeia ativada, cada provedor ativado é usado na ordem da sua prioridade: quando um mecanismo não tem chave, esgotou a cota ou está inacessível, o próximo traduz o documento.",
+        "Label": "Usar a cadeia de tradução",
+        "Order": "Os provedores ativados são testados nesta ordem. A prioridade 1 é testada primeiro e a 10 por último.",
+        "Empty": "Nenhum provedor está ativado, então os botões de tradução não fazem nada. Ative ao menos um provedor na sua aba."
+      }
+    },
+    "Warnings": {
+      "LibWrapperFallback": "Este módulo está usando seu fallback básico do libWrapper. Ative o módulo libWrapper para melhorar a compatibilidade com outros módulos."
+    },
+    "Errors": {
+      "Operation": "{operation} falhou. Consulte o console do navegador para mais detalhes."
+    },
+    "Translation": {
+      "HeaderControl": {
+        "Label": "Traduzir"
+      },
+      "Keybinding": {
+        "Name": "Traduzir o texto selecionado",
+        "Hint": "Traduz o texto selecionado no momento e mostra o resultado em uma caixa de diálogo."
+      },
+
+      "Settings": {
+        "Provider": {
+          "Name": "Provedor de tradução",
+          "Hint": "Mecanismo usado para traduzir os documentos. O MyMemory não precisa de conta, o Lingva usa instâncias públicas, o LibreTranslate precisa do seu endpoint e o DeepL precisa do seu token."
+        },
+        "SourceLanguage": {
+          "Name": "Idioma de origem",
+          "Hint": "O idioma em que os documentos foram escritos, ou a detecção automática onde o provedor a suporta."
+        },
+        "PreserveHtml": {
+          "Name": "Preservar o HTML",
+          "Hint": "Mantém a formatação, os links para documentos e as rolagens em linha do texto original. Quando desativado, o texto traduzido substitui todo o conteúdo como texto simples."
+        },
+        "MyMemoryEmail": {
+          "Name": "E-mail do MyMemory",
+          "Hint": "Endereço opcional enviado ao MyMemory para ampliar a cota diária gratuita."
+        },
+        "LingvaInstances": {
+          "Name": "Instâncias do Lingva",
+          "Hint": "URLs base das instâncias do Lingva separadas por vírgula, testadas em ordem até que uma responda."
+        },
+        "LibreTranslateEndpoint": {
+          "Name": "Endpoint do LibreTranslate",
+          "Hint": "URL completa do endpoint /translate do LibreTranslate, por exemplo um servidor na rede local."
+        },
+        "LibreTranslateToken": {
+          "Name": "Token do LibreTranslate",
+          "Hint": "Chave de API opcional do servidor LibreTranslate."
+        },
+        "DeepLProxyUrl": {
+          "Name": "URL do proxy do DeepL",
+          "Hint": "Prefixo opcional do proxy CORS para o DeepL. Deixe vazio para usar o proxy deste módulo."
+        },
+        "DeepLToken": {
+          "Name": "Token do DeepL",
+          "Hint": "Insira aqui a chave de autenticação da API do DeepL."
+        },
+        "DeepLGlossaryId": {
+          "Name": "ID do glossário do DeepL",
+          "Hint": "Identificador de um glossário da sua conta do DeepL, por exemplo def3a26b-3e84-45b3-84ae-0c0aaf3525f7. O glossário precisa de um dicionário para o par de idiomas da tradução. Deixe vazio para traduzir sem glossário."
+        },
+        "MicrosoftToken": {
+          "Name": "Chave do Microsoft Translator",
+          "Hint": "Chave de assinatura do seu recurso Azure Translator, por exemplo 0123456789abcdef0123456789abcdef."
+        },
+        "MicrosoftRegion": {
+          "Name": "Região do Microsoft Translator",
+          "Hint": "Região do recurso do Azure, por exemplo westeurope ou eastus. Uma chave regional ou multisserviço é recusada sem ela; uma chave global a deixa vazia."
+        },
+        "MicrosoftProxyUrl": {
+          "Name": "Endpoint do Microsoft Translator",
+          "Hint": "Prefixo do endpoint das requisições, por exemplo um proxy que adiciona o cabeçalho CORS. Deixe vazio para chamar diretamente o endpoint da Microsoft."
+        },
+        "ProviderChain": {
+          "Name": "Cadeia de tradução",
+          "Hint": "Usa cada provedor ativado na ordem da sua prioridade, de modo que um provedor sem chave, com a cota esgotada ou inacessível passa o documento para o próximo."
+        },
+        "ProviderEnabled": {
+          "Name": "Ativado",
+          "Hint": "Permite que este provedor traduza. Um provedor desativado é ignorado, também quando a cadeia de tradução está ativada."
+        },
+        "ProviderPriority": {
+          "Name": "Prioridade",
+          "Hint": "Posição deste provedor na cadeia de tradução. A 1 é testada primeiro e a 10 por último.",
+          "Note": "Usada apenas para a cadeia de tradução quando ativada."
+        },
+        "TargetLanguage": {
+          "Name": "Idioma de destino",
+          "Hint": "O idioma em que os documentos traduzidos são escritos."
+        },
+        "Formality": {
+          "Name": "Formalidade",
+          "Hint": "Quão formais as traduções devem ser, quando o idioma de destino permite.",
+          "More": "Preferir mais formal",
+          "Less": "Preferir menos formal"
+        },
+        "InPlace": {
+          "Name": "Traduzir no local (sobrescrevendo o original)",
+          "Hint": "Sobrescreve o documento original com o texto traduzido. As configurações de pasta separada, nome da pasta e nome do documento são ignoradas enquanto esta opção está ativada."
+        },
+        "SeparateFolder": {
+          "Name": "Pasta separada",
+          "Hint": "Coloca os documentos e itens traduzidos em uma pasta própria."
+        },
+        "TranslateFolderName": {
+          "Name": "Traduzir o nome da pasta",
+          "Hint": "Traduz também o nome da pasta separada. Requer a configuração Pasta separada."
+        },
+        "TranslateDocumentNames": {
+          "Name": "Traduzir os nomes dos documentos",
+          "Hint": "Traduz os nomes dos diários, das páginas de diário e dos itens, e omite o prefixo do idioma."
+        },
+        "LinkRedirect": {
+          "Name": "Abrir os documentos traduzidos a partir dos links",
+          "Hint": "Um link para uma entrada de diário, uma página de diário, um item ou um ator abre a cópia traduzida do idioma de destino quando o mundo tem uma. Os documentos originais nunca são alterados e um link permanece no original quando não existe tradução."
+        }
+      },
+
+      "Providers": {
+        "MyMemory": "MyMemory (sem conta)",
+        "Lingva": "Lingva (instâncias públicas)",
+        "LibreTranslate": "LibreTranslate (endpoint próprio)",
+        "DeepL": "DeepL (token de API)",
+        "Microsoft": "Microsoft Translator (chave do Azure)"
+      },
+      "Languages": {
+        "Auto": "Detectar automaticamente",
+        "BG": "Búlgaro",
+        "CS": "Tcheco",
+        "DA": "Dinamarquês",
+        "DE": "Alemão",
+        "EL": "Grego",
+        "EN": "Inglês",
+        "ES": "Espanhol",
+        "ET": "Estoniano",
+        "FI": "Finlandês",
+        "FR": "Francês",
+        "HU": "Húngaro",
+        "IT": "Italiano",
+        "JA": "Japonês",
+        "LT": "Lituano",
+        "LV": "Letão",
+        "NL": "Holandês",
+        "PL": "Polonês",
+        "PT": "Português (variedades de português misturadas)",
+        "RO": "Romeno",
+        "RU": "Russo",
+        "SK": "Eslovaco",
+        "SL": "Esloveno",
+        "SV": "Sueco",
+        "ZH": "Chinês"
+      },
+      "Notifications": {
+        "Started": "[Comprehend Languages] Início da tradução de {document}",
+        "WorkingOn": "[Comprehend Languages] Traduzindo {document}",
+        "NothingToTranslate": "[Comprehend Languages] Nada para traduzir em {document}"
+      },
+      "Dialogs": {
+        "TokenMissing": {
+          "Title": "Token do DeepL ausente",
+          "Content": "Erro: nenhum token do DeepL encontrado.<br>Adicione um token do DeepL nas configurações do módulo."
+        },
+        "NoProvider": {
+          "Title": "Nenhum provedor disponível",
+          "Content": "Nenhum provedor de tradução pode traduzir, então nada foi traduzido.<br>Ative ao menos um provedor nas configurações do módulo e preencha a chave ou o endpoint que esse provedor precisa."
+        },
+        "Selection": {
+          "Title": "Tradução",
+          "Close": "Fechar a tradução"
+        },
+        "Error": {
+          "Title": "Erro durante a tradução",
+          "Close": "OK"
+        }
+      },
+      "Errors": {
+        "TooManyRequests": "O serviço de tradução recebeu muitas requisições. Aguarde um momento e tente novamente.",
+        "QuotaExceeded": "Você excedeu a cota mensal da API do DeepL. Poderá continuar traduzindo no próximo mês. Para mais informações, consulte sua conta no site do DeepL.",
+        "DailyLimit": "A cota diária gratuita do serviço de tradução está esgotada. Tente novamente amanhã ou escolha outro provedor.",
+        "InvalidToken": "Seu token não é válido. Verifique o token do provedor de tradução selecionado.",
+        "Glossary": "O glossário do DeepL não tem um dicionário para o par de idiomas desta tradução. Verifique o glossário da sua conta do DeepL ou limpe a configuração do glossário.",
+        "ProviderUnavailable": "O serviço de tradução está inacessível. Verifique o endpoint ou as instâncias do provedor selecionado e tente novamente.",
+        "NoProvider": "Nenhum provedor de tradução pode traduzir. Ative ao menos um provedor nas configurações do módulo e preencha a chave ou o endpoint que ele precisa.",
+        "Unknown": "A tradução falhou por um motivo desconhecido. Consulte o console do navegador para mais detalhes."
+      }
+    }
+  }
+}

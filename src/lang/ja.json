@@ -1,0 +1,233 @@
+{
+  "__MODULE_ID__": {
+    "Settings": {
+      "ReportIssue": "問題を報告",
+      "Debug": {
+        "Name": "デバッグログを有効化",
+        "Hint": "このブラウザのコンソールにモジュールの追加メッセージを出力します。Foundry のグローバルなフックデバッグは変更されません。"
+      },
+      "Reset": {
+        "Name": "既定値に戻す",
+        "Label": "設定を既定値に戻す",
+        "Confirm": "設定をリセット",
+        "Cancel": "キャンセル",
+        "Prompt": "このモジュールの表示中の設定を既定値に戻しますか？ワールド設定は全員に適用されます。個人設定はあなたのユーザーまたはブラウザに適用されます。続行する前に他の未保存の変更を保存してください。"
+      }
+    },
+    "Application": {
+      "Title": "モジュール設定",
+      "Description": "現在のクライアントに対するこのモジュールの診断を管理します。",
+      "DebugLabel": "デバッグログ",
+      "Enabled": "有効",
+      "Disabled": "無効",
+      "EnableDebug": "デバッグログを有効化",
+      "DisableDebug": "デバッグログを無効化",
+      "Note": "このクライアント用に保存されます。",
+      "Providers": {
+        "Title": "翻訳プロバイダー",
+        "Hint": "プロバイダーはワールド設定です。使用するエンジンを選び、そのプロバイダーの設定を以下に入力してください。",
+        "Select": "有効なプロバイダー",
+        "Ready": "トークン設定済み",
+        "TokenMissing": "トークン未設定",
+        "Disabled": "無効",
+        "NoKey": "アカウント不要",
+        "Instances": "{count} 件のインスタンスを設定済み",
+        "Endpoint": "エンドポイント: {endpoint}",
+        "Configure": "プロバイダーを設定",
+        "ConfigureHint": "使用するエンジンを選び、そのプロバイダーの設定のみを入力してください。",
+        "ReadOnly": "プロバイダーの設定を変更できるのはゲームマスターだけです。",
+        "Docs": "ドキュメント",
+        "DocsLabel": "{provider} のドキュメントを開く",
+        "SettingsHint": "言語と出力のオプションは Foundry の設定ページにあります。フィールドは離れたときに保存されます。"
+      },
+      "Chain": {
+        "Title": "翻訳チェーン",
+        "Hint": "チェーンを有効にすると、有効なプロバイダーが優先度の順に使用されます。キーがない、割り当てを使い切った、または到達できないエンジンの場合は、次のエンジンがドキュメントを翻訳します。",
+        "Label": "翻訳チェーンを使用",
+        "Order": "有効なプロバイダーはこの順に試されます。優先度 1 が最初、10 が最後です。",
+        "Empty": "有効なプロバイダーがないため、翻訳ボタンは何も行いません。各タブで少なくとも 1 つのプロバイダーを有効にしてください。"
+      }
+    },
+    "Warnings": {
+      "LibWrapperFallback": "このモジュールは基本的な libWrapper フォールバックを使用しています。他のモジュールとの互換性を高めるため、libWrapper モジュールを有効にしてください。"
+    },
+    "Errors": {
+      "Operation": "{operation} に失敗しました。詳細はブラウザのコンソールを確認してください。"
+    },
+    "Translation": {
+      "HeaderControl": {
+        "Label": "翻訳"
+      },
+      "Keybinding": {
+        "Name": "選択したテキストを翻訳",
+        "Hint": "現在選択しているテキストを翻訳し、結果をダイアログに表示します。"
+      },
+
+      "Settings": {
+        "Provider": {
+          "Name": "翻訳プロバイダー",
+          "Hint": "ドキュメントの翻訳に使用するエンジンです。MyMemory はアカウント不要、Lingva は公開インスタンスを使用し、LibreTranslate はエンドポイント、DeepL はトークンが必要です。"
+        },
+        "SourceLanguage": {
+          "Name": "原文の言語",
+          "Hint": "ドキュメントが書かれている言語、またはプロバイダーが対応している場合は自動検出。"
+        },
+        "PreserveHtml": {
+          "Name": "HTML を保持",
+          "Hint": "元のテキストの書式、ドキュメントへのリンク、インラインロールを保持します。無効にすると、翻訳されたテキストが内容全体をプレーンテキストとして置き換えます。"
+        },
+        "MyMemoryEmail": {
+          "Name": "MyMemory のメールアドレス",
+          "Hint": "MyMemory の無料の 1 日あたりの割り当てを増やすために送信する任意のアドレスです。"
+        },
+        "LingvaInstances": {
+          "Name": "Lingva インスタンス",
+          "Hint": "Lingva インスタンスのベース URL をカンマ区切りで指定し、応答があるまで順に試します。"
+        },
+        "LibreTranslateEndpoint": {
+          "Name": "LibreTranslate エンドポイント",
+          "Hint": "LibreTranslate の /translate エンドポイントの完全な URL。たとえばローカルネットワーク上のサーバーです。"
+        },
+        "LibreTranslateToken": {
+          "Name": "LibreTranslate トークン",
+          "Hint": "LibreTranslate サーバーの任意の API キーです。"
+        },
+        "DeepLProxyUrl": {
+          "Name": "DeepL プロキシ URL",
+          "Hint": "DeepL 用の任意の CORS プロキシの接頭辞です。空のままにするとこのモジュールのプロキシを使用します。"
+        },
+        "DeepLToken": {
+          "Name": "DeepL トークン",
+          "Hint": "ここに DeepL API の認証キーを入力してください。"
+        },
+        "DeepLGlossaryId": {
+          "Name": "DeepL 用語集 ID",
+          "Hint": "DeepL アカウントの用語集の識別子（例: def3a26b-3e84-45b3-84ae-0c0aaf3525f7）。用語集には翻訳の言語ペアの辞書が必要です。空のままにすると用語集なしで翻訳します。"
+        },
+        "MicrosoftToken": {
+          "Name": "Microsoft Translator キー",
+          "Hint": "Azure Translator リソースのサブスクリプションキー（例: 0123456789abcdef0123456789abcdef）。"
+        },
+        "MicrosoftRegion": {
+          "Name": "Microsoft Translator リージョン",
+          "Hint": "Azure リソースのリージョン（例: westeurope や eastus）。リージョンキーまたはマルチサービスキーはこれがないと拒否されます。グローバルキーの場合は空のままにします。"
+        },
+        "MicrosoftProxyUrl": {
+          "Name": "Microsoft Translator エンドポイント",
+          "Hint": "リクエストのエンドポイント接頭辞。たとえば CORS ヘッダーを追加するプロキシです。空のままにすると Microsoft のエンドポイントを直接呼び出します。"
+        },
+        "ProviderChain": {
+          "Name": "翻訳チェーン",
+          "Hint": "有効なプロバイダーを優先度の順に使用するため、キーがない、割り当てを使い切った、または到達できないプロバイダーはドキュメントを次へ渡します。"
+        },
+        "ProviderEnabled": {
+          "Name": "有効",
+          "Hint": "このプロバイダーに翻訳を許可します。無効なプロバイダーは、翻訳チェーンが有効な場合でもスキップされます。"
+        },
+        "ProviderPriority": {
+          "Name": "優先度",
+          "Hint": "翻訳チェーンにおけるこのプロバイダーの位置です。1 が最初に試され、10 が最後です。",
+          "Note": "有効な場合、翻訳チェーンでのみ使用されます。"
+        },
+        "TargetLanguage": {
+          "Name": "翻訳先の言語",
+          "Hint": "翻訳されたドキュメントを書き込む言語です。"
+        },
+        "Formality": {
+          "Name": "敬体",
+          "Hint": "翻訳先の言語が対応している場合の、翻訳の丁寧さです。",
+          "More": "より丁寧を優先",
+          "Less": "よりくだけた表現を優先"
+        },
+        "InPlace": {
+          "Name": "その場で翻訳（元を上書き）",
+          "Hint": "元のドキュメントを翻訳されたテキストで上書きします。この設定が有効な間は、別フォルダー、フォルダー名、ドキュメント名の設定は無視されます。"
+        },
+        "SeparateFolder": {
+          "Name": "別フォルダー",
+          "Hint": "翻訳されたドキュメントとアイテムを専用のフォルダーに配置します。"
+        },
+        "TranslateFolderName": {
+          "Name": "フォルダー名を翻訳",
+          "Hint": "別フォルダーの名前も翻訳します。「別フォルダー」設定が必要です。"
+        },
+        "TranslateDocumentNames": {
+          "Name": "ドキュメント名を翻訳",
+          "Hint": "ジャーナル、ジャーナルページ、アイテムの名前を翻訳し、言語の接頭辞を省略します。"
+        },
+        "LinkRedirect": {
+          "Name": "リンクから翻訳済みドキュメントを開く",
+          "Hint": "ジャーナルエントリー、ジャーナルページ、アイテム、またはアクターへのリンクは、ワールドに翻訳先言語のコピーがある場合にそのコピーを開きます。元のドキュメントは変更されず、翻訳がない場合はリンクは元のままです。"
+        }
+      },
+
+      "Providers": {
+        "MyMemory": "MyMemory（アカウント不要）",
+        "Lingva": "Lingva（公開インスタンス）",
+        "LibreTranslate": "LibreTranslate（独自エンドポイント）",
+        "DeepL": "DeepL（API トークン）",
+        "Microsoft": "Microsoft Translator（Azure キー）"
+      },
+      "Languages": {
+        "Auto": "自動検出",
+        "BG": "ブルガリア語",
+        "CS": "チェコ語",
+        "DA": "デンマーク語",
+        "DE": "ドイツ語",
+        "EL": "ギリシャ語",
+        "EN": "英語",
+        "ES": "スペイン語",
+        "ET": "エストニア語",
+        "FI": "フィンランド語",
+        "FR": "フランス語",
+        "HU": "ハンガリー語",
+        "IT": "イタリア語",
+        "JA": "日本語",
+        "LT": "リトアニア語",
+        "LV": "ラトビア語",
+        "NL": "オランダ語",
+        "PL": "ポーランド語",
+        "PT": "ポルトガル語（ポルトガル語の諸変種を混合）",
+        "RO": "ルーマニア語",
+        "RU": "ロシア語",
+        "SK": "スロバキア語",
+        "SL": "スロベニア語",
+        "SV": "スウェーデン語",
+        "ZH": "中国語"
+      },
+      "Notifications": {
+        "Started": "[Comprehend Languages] {document} の翻訳を開始します",
+        "WorkingOn": "[Comprehend Languages] {document} を翻訳しています",
+        "NothingToTranslate": "[Comprehend Languages] {document} に翻訳する内容がありません"
+      },
+      "Dialogs": {
+        "TokenMissing": {
+          "Title": "DeepL トークンがありません",
+          "Content": "エラー: DeepL トークンが見つかりません。<br>モジュール設定で DeepL トークンを追加してください。"
+        },
+        "NoProvider": {
+          "Title": "利用可能なプロバイダーがありません",
+          "Content": "翻訳できるプロバイダーがないため、何も翻訳されませんでした。<br>モジュール設定で少なくとも 1 つのプロバイダーを有効にし、そのプロバイダーに必要なキーまたはエンドポイントを入力してください。"
+        },
+        "Selection": {
+          "Title": "翻訳",
+          "Close": "翻訳を閉じる"
+        },
+        "Error": {
+          "Title": "翻訳中のエラー",
+          "Close": "OK"
+        }
+      },
+      "Errors": {
+        "TooManyRequests": "翻訳サービスへのリクエストが多すぎます。しばらく待ってから再試行してください。",
+        "QuotaExceeded": "DeepL API の月間割り当てを超えました。来月になれば翻訳を再開できます。詳細は DeepL のウェブサイトでアカウントを確認してください。",
+        "DailyLimit": "翻訳サービスの無料の 1 日あたりの割り当てを使い切りました。明日再試行するか、別のプロバイダーを選択してください。",
+        "InvalidToken": "トークンが無効です。選択した翻訳プロバイダーのトークンを確認してください。",
+        "Glossary": "DeepL の用語集にこの翻訳の言語ペアの辞書がありません。DeepL アカウントの用語集を確認するか、用語集の設定を空にしてください。",
+        "ProviderUnavailable": "翻訳サービスに到達できません。選択したプロバイダーのエンドポイントまたはインスタンスを確認して再試行してください。",
+        "NoProvider": "翻訳できるプロバイダーがありません。モジュール設定で少なくとも 1 つのプロバイダーを有効にし、必要なキーまたはエンドポイントを入力してください。",
+        "Unknown": "不明な理由で翻訳に失敗しました。詳細はブラウザのコンソールを確認してください。"
+      }
+    }
+  }
+}

@@ -307,7 +307,7 @@ src/
   module.json                 Module identity, compatibility, and resource lists
   foundry.d.ts                Foundry globals and the module API types
   module.ts                   Styles and lifecycle entry point
-  lang/en.json                English strings under the module namespace
+  lang/                       English source strings and the shipped translations, under the module namespace
   styles/module.scss          Sass styles with the injected module id
   templates/                  Handlebars templates
   assets/                     Module artwork
@@ -348,6 +348,10 @@ tests/                        Node test runner suites
 wiki/                         Configuration, development, runtime, and release guides
 wiki/img/                     Screenshots used by the README and the guides
 ```
+
+### Translations
+
+`lang/en.json` is the source language of the module. The shipped files keep the same keys in German, Spanish, French, Italian, Japanese, and Brazilian Portuguese, and `src/module.json` declares each one so Foundry offers it in its language dropdown. Foundry falls back to English for a key that a translation does not provide. The build replaces the `__MODULE_ID__` root of every file with the module id, so a translation never names the module directly.
 
 ## Module API
 
