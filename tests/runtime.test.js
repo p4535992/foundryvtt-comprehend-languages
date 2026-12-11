@@ -196,6 +196,39 @@ test("the public API waits for initialization and coalesces simultaneous opens",
   assert.equal(controller.api.status, "ready");
 });
 
+test("the public API translates a document and a text after readiness", async () => {
+  const calls = [];
+  const api = new ModuleApi({
+    openApplication: () => {},
+    socket: null,
+    translateDocument: async (uuid, options) => {
+      calls.push({ uuid, options });
+      return { uuid: "Item.copy", name: "Spada", type: "Item", inPlace: false };
+    },
+    translateText: async (text, options) => {
+      calls.push({ text, options });
+      return "Hallo";
+    },
+  });
+
+  const pending = api.translate("Item.original", { inPlace: true });
+  await Promise.resolve();
+  assert.deepEqual(calls, []);
+  api._markReady();
+  assert.deepEqual(await pending, { uuid: "Item.copy", name: "Spada", type: "Item", inPlace: false });
+  assert.deepEqual(calls, [{ uuid: "Item.original", options: { inPlace: true } }]);
+  assert.equal(await api.translateText("Hello", { targetLanguage: "DE" }), "Hallo");
+  assert.deepEqual(calls.at(-1), { text: "Hello", options: { targetLanguage: "DE" } });
+});
+
+test("a translation requested through the API waits for a failed initialization", async () => {
+  const controller = createApiController(() => {});
+  const expected = new Error("Template loading failed");
+  const waiting = assert.rejects(controller.api.translate("JournalEntry.abc"), (error) => error === expected);
+  controller.fail(expected);
+  await waiting;
+});
+
 test("error reporting preserves a startup failure even if UI services are unavailable", (t) => {
   const previousGame = globalThis.game;
   const previousUi = globalThis.ui;

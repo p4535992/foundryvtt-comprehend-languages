@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { translateDocumentByUuid, translateTextFragment } from "../src/scripts/features/translation/api-translation.ts";
 import { DEEPL_PROXY_URL, translateText } from "../src/scripts/features/translation/deepl-client.ts";
 import {
   GlossaryError,
   InvalidTokenError,
+  NoProviderEnabledError,
+  NotAuthorizedError,
   ProviderUnavailableError,
   QuotaExceededError,
   TooManyRequestsError,
   TranslationError,
+  UnsupportedDocumentError,
 } from "../src/scripts/features/translation/errors.ts";
 import {
   escapeHtml,
@@ -27,6 +31,117 @@ function stubFetch(t, implementation) {
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), { status });
+}
+
+/** Document the translation API can resolve, with the fields the translators read. */
+class FakeDocument {
+  constructor(data) {
+    Object.assign(this, data);
+  }
+
+  toObject() {
+    return globalThis.foundry.utils.deepClone(this.source ?? {});
+  }
+}
+
+/**
+ * Stub the Foundry globals the translation API reads, and restore them afterwards.
+ * @param t Test context that owns the cleanup.
+ * @param options Caller role and stored settings.
+ */
+function stubTranslationWorld(t, { isGM = true, values = {} } = {}) {
+  const previous = {
+    game: globalThis.game,
+    ui: globalThis.ui,
+    CONST: globalThis.CONST,
+    foundry: globalThis.foundry,
+    JournalEntry: globalThis.JournalEntry,
+    JournalEntryPage: globalThis.JournalEntryPage,
+    Item: globalThis.Item,
+    Actor: globalThis.Actor,
+  };
+  const world = {
+    stored: { ...values },
+    writes: [],
+    notifications: [],
+    user: { isGM },
+    resolved: null,
+    resolve(uuid) {
+      return this.resolved ? this.resolved(uuid) : null;
+    },
+  };
+  globalThis.JournalEntry = class JournalEntry extends FakeDocument {};
+  globalThis.JournalEntryPage = class JournalEntryPage extends FakeDocument {};
+  globalThis.Item = class Item extends FakeDocument {};
+  globalThis.Actor = class Actor extends FakeDocument {};
+  globalThis.CONST = { JOURNAL_ENTRY_PAGE_FORMATS: { HTML: 1 } };
+  globalThis.ui = { notifications: { info: (message) => world.notifications.push(message) } };
+  globalThis.game = {
+    user: world.user,
+    i18n: { format: (key, data) => `${key} ${JSON.stringify(data)}`, localize: (key) => key },
+    settings: {
+      get: (namespace, key) => world.stored[key],
+      async set(namespace, key, value) {
+        world.writes.push({ key, value });
+        world.stored[key] = value;
+        return value;
+      },
+    },
+  };
+  globalThis.foundry = {
+    utils: {
+      fromUuid: (uuid) => world.resolve(uuid),
+      deepClone: (value) => JSON.parse(JSON.stringify(value)),
+      getProperty: (object, path) => path.split(".").reduce((value, part) => value?.[part], object),
+    },
+  };
+  t.after(() => {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[name];
+      else globalThis[name] = value;
+    }
+  });
+  return world;
+}
+
+/** Journal page of the translation tests, recording the updates it receives. */
+function journalPage({ id = "page", name = "Page", content = "<p>Hello</p>" } = {}) {
+  return new globalThis.JournalEntryPage({
+    id,
+    name,
+    text: { content, format: 1 },
+    source: { _id: id, name, text: { content, format: 1 } },
+    updates: [],
+    async update(data) {
+      this.updates.push(data);
+    },
+  });
+}
+
+/** Journal entry of the translation tests. */
+function journalEntry(pages, { id = "entry", name = "Entry" } = {}) {
+  const entry = new globalThis.JournalEntry({
+    id,
+    uuid: `JournalEntry.${id}`,
+    name,
+    pages,
+    folder: null,
+    source: { _id: id, name },
+  });
+  for (const page of pages) page.parent = entry;
+  return entry;
+}
+
+/** Item of the translation tests, with a description the module reads. */
+function item({ id = "item", name = "Sword", description = "<p>Hello</p>" } = {}) {
+  return new globalThis.Item({
+    id,
+    uuid: `Item.${id}`,
+    name,
+    folder: null,
+    system: { description: { value: description } },
+    source: { _id: id, name },
+  });
 }
 
 test("deconstructs HTML properly", () => {
@@ -236,4 +351,130 @@ test("reports whether an HTML fragment carries text", () => {
   assert.equal(hasTranslatableText("<p></p>"), false);
   assert.equal(hasTranslatableText("<p> </p><br>"), false);
   assert.equal(hasTranslatableText(""), false);
+});
+
+test("the translation API rejects a caller that is not a Gamemaster", async (t) => {
+  const world = stubTranslationWorld(t, { isGM: false });
+  world.resolved = async () => item();
+
+  await assert.rejects(translateDocumentByUuid("Item.item"), NotAuthorizedError);
+});
+
+test("the translation API rejects a UUID that names no translatable document", async (t) => {
+  const world = stubTranslationWorld(t);
+
+  await assert.rejects(translateDocumentByUuid("Scene.scene"), UnsupportedDocumentError);
+  world.resolved = async () => ({ name: "Scene", uuid: "Scene.scene" });
+  await assert.rejects(translateDocumentByUuid("Scene.scene"), UnsupportedDocumentError);
+});
+
+test("the translation API rejects a target language the module does not support", async (t) => {
+  const world = stubTranslationWorld(t);
+  world.resolved = async () => item();
+
+  await assert.rejects(translateDocumentByUuid("Item.item", { targetLanguage: "xx" }), TranslationError);
+});
+
+test("the translation API reports a world without an enabled provider", async (t) => {
+  const world = stubTranslationWorld(t, { values: { "mymemory-enabled": false } });
+  world.resolved = async () => item();
+
+  await assert.rejects(translateDocumentByUuid("Item.item"), NoProviderEnabledError);
+});
+
+test("the translation API reports the missing key of the selected provider", async (t) => {
+  const world = stubTranslationWorld(t, { values: { provider: "deepl" } });
+  world.resolved = async () => item();
+
+  await assert.rejects(translateDocumentByUuid("Item.item"), InvalidTokenError);
+});
+
+test("the translation API reads the key of the selected provider, not the DeepL one", async (t) => {
+  const world = stubTranslationWorld(t, {
+    values: { provider: "microsoft", "microsoft-token": "key", "preserve-html": false },
+  });
+  world.resolved = async () => item();
+  stubFetch(t, async () => {
+    throw new TypeError("Failed to fetch");
+  });
+
+  // The run reaches the provider instead of stopping at the missing DeepL token.
+  await assert.rejects(translateDocumentByUuid("Item.item", { inPlace: true }), ProviderUnavailableError);
+});
+
+test("the translation API translates a journal entry in place by UUID", async (t) => {
+  const world = stubTranslationWorld(t, { values: { "preserve-html": false } });
+  const page = journalPage();
+  const entry = journalEntry([page]);
+  world.resolved = async () => entry;
+  stubFetch(t, async () => jsonResponse({ responseData: { translatedText: "Hallo" }, responseStatus: "200" }));
+
+  assert.deepEqual(await translateDocumentByUuid("JournalEntry.entry", { inPlace: true }), {
+    uuid: "JournalEntry.entry",
+    name: "Entry",
+    type: "JournalEntry",
+    inPlace: true,
+  });
+  assert.deepEqual(page.updates, [{ text: { content: "<p>Hallo</p>", format: 1 } }]);
+});
+
+test("the translation API translates the entry that owns a journal page UUID", async (t) => {
+  const world = stubTranslationWorld(t, { values: { "preserve-html": false } });
+  const entry = journalEntry([journalPage()]);
+  const pageUuid = "JournalEntry.entry.JournalEntryPage.page";
+  world.resolved = async (uuid) => (uuid === pageUuid ? entry.pages[0] : null);
+  stubFetch(t, async () => jsonResponse({ responseData: { translatedText: "Hallo" }, responseStatus: "200" }));
+
+  const outcome = await translateDocumentByUuid(pageUuid, { inPlace: true });
+  assert.equal(outcome.uuid, "JournalEntry.entry");
+  assert.equal(outcome.type, "JournalEntry");
+});
+
+test("the translation API creates the translated copy and records it", async (t) => {
+  const world = stubTranslationWorld(t, { values: { "preserve-html": false } });
+  const page = journalPage();
+  const entry = journalEntry([page]);
+  const created = journalEntry([page], { id: "copy", name: "DE_Entry" });
+  world.resolved = async () => entry;
+  globalThis.JournalEntry.createDocuments = async (sources) => {
+    world.sources = sources;
+    return [created];
+  };
+  stubFetch(t, async () => jsonResponse({ responseData: { translatedText: "Hallo" }, responseStatus: "200" }));
+
+  assert.deepEqual(await translateDocumentByUuid("JournalEntry.entry"), {
+    uuid: "JournalEntry.copy",
+    name: "DE_Entry",
+    type: "JournalEntry",
+    inPlace: false,
+  });
+  assert.equal(world.sources.length, 1);
+  assert.equal(world.sources[0].name, "DE_Entry");
+  assert.equal(world.sources[0].folder, null);
+  assert.deepEqual(world.sources[0].pages[0].text, { content: "<p>Hallo</p>", format: 1 });
+  assert.deepEqual(world.writes, [
+    {
+      key: "translation-map",
+      value: { "JournalEntry.entry": { DE: { uuid: "JournalEntry.copy", pages: { page: "page" } } } },
+    },
+  ]);
+});
+
+test("the translation API reports a document without text instead of creating a copy", async (t) => {
+  const world = stubTranslationWorld(t);
+  world.resolved = async () => journalEntry([journalPage({ content: "<p> </p>" })]);
+
+  assert.equal(await translateDocumentByUuid("JournalEntry.entry"), null);
+});
+
+test("the translation API translates a text fragment with the stored preferences", async (t) => {
+  stubTranslationWorld(t, { isGM: false, values: { "preserve-html": false } });
+  const requests = [];
+  stubFetch(t, async (url) => {
+    requests.push(String(url));
+    return jsonResponse({ responseData: { translatedText: "Hallo" }, responseStatus: "200" });
+  });
+
+  assert.equal(await translateTextFragment("Hello", { targetLanguage: "DE" }), "<p>Hallo</p>");
+  assert.match(requests[0], /langpair=en%7CDE/u);
 });

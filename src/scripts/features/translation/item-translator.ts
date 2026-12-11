@@ -39,16 +39,30 @@ function itemCreateSource(item: Item) {
 
 /** Translate the item opened in a sheet. */
 export class ItemTranslator implements Translator<Item> {
+  /**
+   * Translate the item description, without touching the UI.
+   * @param documentToTranslate Item to translate.
+   * @param settings Preferences of the translation run.
+   * @returns The translated item, or null when the description has no text.
+   */
+  async translate(documentToTranslate: Item, settings: TranslationSettings): Promise<Item | null> {
+    const description = readDescription(documentToTranslate);
+    if (!description) return null;
+    if (settings.inPlace) {
+      await this.translateInPlace(documentToTranslate, description, settings);
+      return documentToTranslate;
+    }
+    return this.translateToNewItem(documentToTranslate, description, settings);
+  }
+
   /** Translate the item description, reporting failures in a dialog. */
   async translateButton(documentToTranslate: Item): Promise<void> {
-    const description = readDescription(documentToTranslate);
-    if (!description) {
+    if (!readDescription(documentToTranslate)) {
       notifyNothingToTranslate(documentToTranslate.name);
       return;
     }
     await runTranslation("Translating an item failed.", async (settings) => {
-      if (settings.inPlace) await this.translateInPlace(documentToTranslate, description, settings);
-      else await this.translateToNewItem(documentToTranslate, description, settings);
+      await this.translate(documentToTranslate, settings);
     });
   }
 
@@ -68,6 +82,7 @@ export class ItemTranslator implements Translator<Item> {
     await this.updateDescription(translated, description.path, translation);
     logger.info(`Created the translated item ${translated.name}.`);
     await rememberTranslation(item, translated, settings.targetLanguage);
+    return translated;
   }
 
   private async updateDescription(item: Item, path: ItemDescription["path"], translation: string) {

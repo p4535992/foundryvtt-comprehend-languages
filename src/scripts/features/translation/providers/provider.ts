@@ -4,6 +4,7 @@
  */
 
 import { translationKey } from "../../../constants.ts";
+import type { TranslationSettings } from "../settings.ts";
 import {
   DailyLimitError,
   InvalidTokenError,
@@ -83,6 +84,18 @@ export function providerLabelKey(provider: ProviderId) {
  */
 export function providerRequiresToken(provider: ProviderId) {
   return provider === "deepl" || provider === "microsoft";
+}
+
+/**
+ * Authentication key stored for a provider.
+ * @param provider Provider whose key is read.
+ * @param settings Preferences of the current translation run.
+ * @returns The stored key, or an empty string for a provider that needs none.
+ */
+export function providerToken(provider: ProviderId, settings: TranslationSettings) {
+  if (provider === "deepl") return settings.deepLToken;
+  if (provider === "microsoft") return settings.microsoftToken;
+  return "";
 }
 
 /**

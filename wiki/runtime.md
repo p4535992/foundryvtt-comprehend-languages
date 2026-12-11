@@ -56,21 +56,25 @@ await api.openSettings();
 
 Import `MODULE_ID` from the constants module when writing module source. In a browser console, substitute the literal id from your manifest. Integrations initialized before this module should look up the API from their `ready` hook or observe `MODULE_ID + ".ready"`.
 
-| API member       | Contract                                                                      |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `id`             | Module id                                                                     |
-| `title`          | Module title                                                                  |
-| `version`        | Installed package version, with the literal source constant as fallback       |
-| `ready`          | Whether initialization completed successfully                                 |
-| `status`         | `initializing`, `ready`, or `failed`                                          |
-| `error`          | Preserved initialization error, or `null`                                     |
-| `whenReady`      | Promise resolving to the API or rejecting with the initialization failure     |
-| `open()`         | Wait for readiness and render the settings application                        |
-| `openSettings()` | Alias for `open()`                                                            |
-| `getStatus()`    | Read-only status snapshot                                                     |
-| `socket`         | Canonical `ModuleSocket` service; present from init, inactive until readiness |
+| API member        | Contract                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `id`              | Module id                                                                     |
+| `title`           | Module title                                                                  |
+| `version`         | Installed package version, with the literal source constant as fallback       |
+| `ready`           | Whether initialization completed successfully                                 |
+| `status`          | `initializing`, `ready`, or `failed`                                          |
+| `error`           | Preserved initialization error, or `null`                                     |
+| `whenReady`       | Promise resolving to the API or rejecting with the initialization failure     |
+| `open()`          | Wait for readiness and render the settings application                        |
+| `openSettings()`  | Alias for `open()`                                                            |
+| `translate()`     | Translate a document by UUID without a sheet; Gamemaster only                 |
+| `translateText()` | Translate a text or HTML fragment; available to every user                    |
+| `getStatus()`     | Read-only status snapshot                                                     |
+| `socket`          | Canonical `ModuleSocket` service; present from init, inactive until readiness |
 
 `getStatus()` returns `{ id, title, version, ready, status, socketActive, socketProvider }`. The provider is `"foundry"` while the service is active and `null` otherwise.
+
+`translate()` and `translateText()` wait for readiness, read the stored preferences of the world, and reject with a typed error instead of opening a dialog. A journal page UUID translates the entry that owns the page. See the [API reference](api/api.md#translating-without-a-sheet) for the options, the outcome, and the failures.
 
 Concurrent opening calls share the same in-flight operation and application instance. Rendering failures permit a later opening attempt; initialization failures remain failures for that page session. Startup errors are reported, and the readiness promise retains the original rejection.
 

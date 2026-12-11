@@ -26,6 +26,11 @@ function hasText(page: JournalEntryPage) {
   return hasTranslatableText(getPageContent(page));
 }
 
+/** Report whether at least one page of the entry has text to translate. */
+function hasTranslatablePages(entry: JournalEntry) {
+  return [...entry.pages].some((page) => hasText(page));
+}
+
 function notify(key: string, documentName: string) {
   ui.notifications?.info(game.i18n.format(translationKey(key), { document: documentName }));
 }
@@ -67,15 +72,29 @@ function pagePairs(entry: JournalEntry, translated: JournalEntry) {
 
 /** Translate the journal entry opened in a sheet. */
 export class JournalEntryTranslator implements Translator<JournalEntry> {
+  /**
+   * Translate the entry in place or into a new journal, without touching the UI.
+   * @param documentToTranslate Journal entry to translate.
+   * @param settings Preferences of the translation run.
+   * @returns The translated entry, or null when no page has text.
+   */
+  async translate(documentToTranslate: JournalEntry, settings: TranslationSettings): Promise<JournalEntry | null> {
+    if (!hasTranslatablePages(documentToTranslate)) return null;
+    if (settings.inPlace) {
+      await this.translateInPlace(documentToTranslate, settings);
+      return documentToTranslate;
+    }
+    return this.translateToNewEntry(documentToTranslate, settings);
+  }
+
   /** Translate the entry in place or into a new journal, reporting failures in a dialog. */
   async translateButton(documentToTranslate: JournalEntry): Promise<void> {
-    if (![...documentToTranslate.pages].some((page) => hasText(page))) {
+    if (!hasTranslatablePages(documentToTranslate)) {
       notifyNothingToTranslate(documentToTranslate.name);
       return;
     }
     await runTranslation("Translating a journal entry failed.", async (settings) => {
-      if (settings.inPlace) await this.translateInPlace(documentToTranslate, settings);
-      else await this.translateToNewEntry(documentToTranslate, settings);
+      await this.translate(documentToTranslate, settings);
     });
   }
 
@@ -88,7 +107,7 @@ export class JournalEntryTranslator implements Translator<JournalEntry> {
     }
   }
 
-  private async translateToNewEntry(entry: JournalEntry, settings: TranslationSettings) {
+  private async translateToNewEntry(entry: JournalEntry, settings: TranslationSettings): Promise<JournalEntry | null> {
     const translatablePages = new Set([...entry.pages].filter((page) => hasText(page)));
     notify("Translation.Notifications.Started", entry.name);
     const folder = await determineFolder(entry, settings);
@@ -110,6 +129,7 @@ export class JournalEntryTranslator implements Translator<JournalEntry> {
     const translated = created[0];
     logger.info(`Created the translated journal entry ${translated?.name ?? name}.`);
     if (translated) await rememberTranslation(entry, translated, settings.targetLanguage, pagePairs(entry, translated));
+    return translated ?? null;
   }
 
   private async translatePage(

@@ -11,6 +11,7 @@ import {
   PROVIDER_IDS,
   providerLabelKey,
   providerRequiresToken,
+  providerToken,
   type ProviderId,
 } from "../features/translation/providers/provider.ts";
 import {
@@ -34,9 +35,10 @@ function providerStatus(provider: ProviderId, settings: TranslationSettings) {
   if (!settings.providers[provider].enabled) {
     return game.i18n.localize(translationKey("Application.Providers.Disabled"));
   }
-  if (provider === "deepl" || provider === "microsoft") {
-    const token = provider === "deepl" ? settings.deepLToken : settings.microsoftToken;
-    const key = token ? "Application.Providers.Ready" : "Application.Providers.TokenMissing";
+  if (providerRequiresToken(provider)) {
+    const key = providerToken(provider, settings).trim()
+      ? "Application.Providers.Ready"
+      : "Application.Providers.TokenMissing";
     return game.i18n.localize(translationKey(key));
   }
   if (provider === "libretranslate") {

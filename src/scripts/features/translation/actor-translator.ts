@@ -47,16 +47,30 @@ function actorCreateSource(actor: Actor) {
 
 /** Translate the actor opened in a sheet. */
 export class ActorTranslator implements Translator<Actor> {
+  /**
+   * Translate the actor biography, without touching the UI.
+   * @param documentToTranslate Actor to translate.
+   * @param settings Preferences of the translation run.
+   * @returns The translated actor, or null when the biography has no text.
+   */
+  async translate(documentToTranslate: Actor, settings: TranslationSettings): Promise<Actor | null> {
+    const biography = readBiography(documentToTranslate);
+    if (!biography) return null;
+    if (settings.inPlace) {
+      await this.translateInPlace(documentToTranslate, biography, settings);
+      return documentToTranslate;
+    }
+    return this.translateToNewActor(documentToTranslate, biography, settings);
+  }
+
   /** Translate the actor biography, reporting failures in a dialog. */
   async translateButton(documentToTranslate: Actor): Promise<void> {
-    const biography = readBiography(documentToTranslate);
-    if (!biography) {
+    if (!readBiography(documentToTranslate)) {
       notifyNothingToTranslate(documentToTranslate.name);
       return;
     }
     await runTranslation("Translating an actor failed.", async (settings) => {
-      if (settings.inPlace) await this.translateInPlace(documentToTranslate, biography, settings);
-      else await this.translateToNewActor(documentToTranslate, biography, settings);
+      await this.translate(documentToTranslate, settings);
     });
   }
 
@@ -76,6 +90,7 @@ export class ActorTranslator implements Translator<Actor> {
     await this.updateBiography(translated, biography.path, translation);
     logger.info(`Created the translated actor ${translated.name}.`);
     await rememberTranslation(actor, translated, settings.targetLanguage);
+    return translated;
   }
 
   private async updateBiography(actor: Actor, path: ActorBiography["path"], translation: string) {

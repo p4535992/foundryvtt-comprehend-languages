@@ -37,6 +37,93 @@ Hooks.once("comprehend-languages.ready", (api) => {
 });
 ```
 
+## Translating without a sheet
+
+`translate()` and `translateText()` run the same pipeline as the sheet control and the `Alt+T` keybinding, but they never open a dialog: the caller receives the result, or the failure, as a promise.
+
+```js
+const api = game.modules.get("comprehend-languages").api;
+await api.whenReady;
+
+// Translate the description of an item into a new item, and read its UUID.
+const outcome = await api.translate("Item.abc123");
+console.log(outcome); // { uuid: "Item.def456", name: "DE_Sword", type: "Item", inPlace: false }
+
+// Replace the content of a journal entry in place.
+await api.translate("JournalEntry.ghi789", { inPlace: true });
+
+// Translate the entry that owns a journal page.
+await api.translate("JournalEntry.ghi789.JournalEntryPage.page01", { inPlace: true });
+
+// Translate a text or HTML fragment, without touching a document.
+const text = await api.translateText("<p>Hello world</p>", { targetLanguage: "IT" });
+```
+
+`translate(uuid, options?)` returns a promise for a `TranslationOutcome`, or for `null` when the document has nothing to translate (a journal entry without text, an item without a description, an actor without a biography). A journal page UUID translates the entry that owns the page, because the module translates whole entries.
+
+| Field     | Meaning                                                                                |
+| --------- | -------------------------------------------------------------------------------------- |
+| `uuid`    | UUID of the translated document: the created copy, or the original for an in-place run |
+| `name`    | Name of the translated document                                                        |
+| `type`    | `"JournalEntry"`, `"Item"`, or `"Actor"`                                               |
+| `inPlace` | Whether the original document was replaced instead of copied                           |
+
+`translateText(text, options?)` returns a promise for the translated fragment, and the input itself when it carries no text.
+
+| Option           | Meaning                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `inPlace`        | Replace the original instead of creating a copy. Defaults to the stored **In place** setting |
+| `targetLanguage` | Target language code of the run, such as `DE` or `PT`. Defaults to the stored setting        |
+
+Both methods wait for `whenReady` before they read a setting. The run uses the stored preferences of the world, including the provider, the chain, the source language, the DeepL formality and glossary, and the folder and name options; the two options above override one call only, and they are not saved.
+
+`translate()` requires a Gamemaster, because it creates or updates world documents. `translateText()` is available to every user, like the keybinding.
+
+### Failures
+
+The API rejects with an `Error` instead of showing a dialog. The typed failures are exported by the module source, and their `name` identifies them for a caller that only inspects the error.
+
+| Error                      | Cause                                                                     |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `NotAuthorizedError`       | `translate()` was called by a user who is not a Gamemaster                |
+| `UnsupportedDocumentError` | The UUID names no journal entry, journal page, item, or actor             |
+| `InvalidTokenError`        | The selected provider needs a key that the world did not store            |
+| `NoProviderEnabledError`   | No enabled provider can receive a request                                 |
+| `QuotaExceededError`       | The provider answered that the monthly quota is exhausted                 |
+| `DailyLimitError`          | The provider answered that the daily quota is exhausted                   |
+| `TooManyRequestsError`     | The provider asked the caller to slow down, after the retries             |
+| `ProviderUnavailableError` | The request was blocked or the service did not answer                     |
+| `GlossaryError`            | The DeepL glossary has no dictionary for the language pair of the run     |
+| `TranslationError`         | Another failure of the provider, or an unsupported `targetLanguage` value |
+
+```js
+try {
+    await api.translate(uuid, { targetLanguage: "IT" });
+} catch (error) {
+    if (error.name === "NoProviderEnabledError") ui.notifications.warn("Enable a translation provider first.");
+    else throw error;
+}
+```
+
+### Batch translation
+
+A macro can walk a folder and translate every document it contains. The outcome tells the copy that was created, so the caller can record it or report the count.
+
+```js
+const api = game.modules.get("comprehend-languages").api;
+await api.whenReady;
+
+const folder = game.folders.get("folderId");
+const translated = [];
+for (const entry of folder.contents) {
+    const outcome = await api.translate(entry.uuid);
+    if (outcome) translated.push(outcome.uuid);
+}
+ui.notifications.info(`${translated.length} document(s) translated.`);
+```
+
+The module already spaces its requests to stay inside the provider limits, so a batch of many documents takes as long as the provider needs. A journal entry with several pages waits five seconds between two pages, as the sheet control does.
+
 ## Remote calls
 
 After `await api.whenReady`, use `api.socket` for named calls to other clients. The active service is also available at `game.modules.get(MODULE_ID).socket`. The built-in `getStatus` action returns the receiving client's status snapshot.

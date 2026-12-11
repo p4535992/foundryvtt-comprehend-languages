@@ -1,5 +1,5 @@
 /**
- * Errors raised by the translation clients.
+ * Errors raised by the translation clients and the module API.
  * @module
  */
 
@@ -66,5 +66,21 @@ export class DailyLimitError extends TranslationError {
   constructor(message = "The daily quota of the translation service is exhausted.") {
     super(message);
     this.name = "DailyLimitError";
+  }
+}
+
+/** The caller is not allowed to run the requested translation. */
+export class NotAuthorizedError extends TranslationError {
+  constructor(message = "Only a Gamemaster can translate a document.") {
+    super(message);
+    this.name = "NotAuthorizedError";
+  }
+}
+
+/** The UUID does not name a document the module translates. */
+export class UnsupportedDocumentError extends TranslationError {
+  constructor(uuid: string) {
+    super(`The UUID ${uuid} does not name a journal entry, an item, or an actor.`);
+    this.name = "UnsupportedDocumentError";
   }
 }

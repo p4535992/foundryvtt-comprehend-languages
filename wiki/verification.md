@@ -9,7 +9,7 @@ The validation gates for this release include:
 - Strict TypeScript checking, ESLint for TypeScript and JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the placeholder translation layout.
 - Prettier formatting checks using the repository's configuration.
 - Behavioral tests with the built-in Node test runner for API readiness, native query registration, caller authorization, per-user results, guarded socket alias serialization, and targeted identity changes.
-- Translation tests for the HTML splitting, the legacy link conversion, the request parameters, the typed DeepL failures for quota, token, and rate limiting, the paragraph-by-paragraph translation, the fragments without text, and the retry of a rate-limited request.
+- Translation tests for the HTML splitting, the legacy link conversion, the request parameters, the typed DeepL failures for quota, token, and rate limiting, the paragraph-by-paragraph translation, the fragments without text, the retry of a rate-limited request, and the translation entry points of the API.
 - Compatibility-proxy tests for instance-method signatures, handler registration and ownership, variadic arguments, return values, recipient selection, and background broadcast errors.
 - Release tests for tag creation, stable and prerelease policies, interrupted uploads, draft recovery, and publication guards.
 - A production Vite build and distribution validation, including structural language namespaces, injected Sass identity, and reusable settings resources.
@@ -81,7 +81,7 @@ The window rendered the four providers as tabs with `role="tab"` and `aria-selec
 
 That check found a real defect: `providerStatus()` asked for `Application.Providers.Disabled`, which was missing from `lang/en.json`, so the status line printed the raw key. The key is now in the language file and the status reads `Disabled`.
 
-The screenshots of the README (`wiki/img/settings-providers.png`, `settings-providers-deepl.png`, `settings-chain.png`, `settings-chain-empty.png`) come from this run. They are rendered at 520 px from the real window; the browser of the lab runs at a device scale factor of 0.8, so the captured pixels were resampled by 1.25 to the width of the earlier screenshots. The four images were captured again on 2026-12-11, after the note of the priority label was added, so they show the current label.
+The screenshots of the README (`wiki/img/settings-providers.png`, `settings-providers-deepl.png`, `settings-chain.png`, `settings-chain-empty.png`) come from this run. They are rendered at 520 px from the real window; the browser of the lab runs at a device scale factor of 0.8, so the captured pixels were resampled by 1.25 to the width of the earlier screenshots. The four images were captured again on 2026-12-11, after the note of the priority label was added, so they show the current label. They predate the Microsoft Translator tab, so the tabs and the chain order in the images still list the four earlier providers, and they predate the translations, so the window is in English.
 
 What this check does not cover: no translation request was sent, so the fallback across providers, the `NoProvider` dialog, and the exhausted-provider memo of a real run remain verified by the unit tests only; the GM-only visibility was not checked with a player session; and this manual check did not run the two laboratory scenarios, which the re-run described above covers.
 
@@ -127,6 +127,10 @@ On 2026-12-10 a separate run used a real DeepL API free key. The scenario read i
 - the account counted 228 characters after the run, against a limit of 500,000.
 
 DeepL re-tags inline markup: in the second paragraph the closing `</span>` moved and the last word came back inside a new `span.secret`. The hidden words stayed hidden, but the markup is not byte-identical to the source, so a class boundary can shift when DeepL rewrites the sentence. MyMemory, Lingva, and LibreTranslate keep the markup exactly, because they translate the text nodes only.
+
+### Module API translation
+
+`api.translate()` and `api.translateText()`, and the per-provider token check they share with the sheet control, were added after the laboratory run of this release. They are covered by the Node suites only: the resolution of a document UUID and of a journal page UUID, the Gamemaster requirement, a UUID the module does not translate, an unsupported target language, the missing key of the selected provider, a world without an enabled provider, the in-place update, the created copy with its record in the translation map, a document without text, and a text fragment. The suites run with **Preserve HTML** off, because translating an HTML fragment needs the browser document; the HTML path and the Microsoft key fix therefore still need a laboratory run before the API is used in a world.
 
 ## Maintaining the verification record
 

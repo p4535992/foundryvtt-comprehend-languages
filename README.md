@@ -35,7 +35,7 @@ The current module and package version is **14.0.0**. The manifest requires Foun
 - Collect translated documents in their own folder, optionally translating the folder name too.
 - Choose the source and target language, the provider settings, the formality of the DeepL translation, and the DeepL glossary applied to it.
 - Report an exceeded quota, an exhausted daily limit, an invalid token, an unreachable provider, and rate limiting with their own messages.
-- Expose a module API at `game.modules.get("comprehend-languages").api`, with readiness, status, and settings-window access.
+- Expose a module API at `game.modules.get("comprehend-languages").api`, with readiness, status, settings-window access, and translation of a document by UUID or of a text fragment without opening a sheet.
 
 ## Requirements
 
@@ -111,7 +111,7 @@ Each panel links to the official documentation of the provider it shows, so you 
 
 The **Translation chain** checkbox at the bottom of the window switches the module from one engine to a chain of engines. With the chain off, the active provider translates every document, as before. With the chain on, the enabled providers are tried in the order of their priority: when an engine has no key, has finished its monthly or daily quota, rejects its key, or cannot be reached, the next one translates the same request. The window lists the resulting order under the checkbox, so you can read the sequence before you translate anything:
 
-![Translation chain enabled, with the resulting order of the five providers](wiki/img/settings-chain.png)
+![Translation chain enabled, with the resulting order of the enabled providers](wiki/img/settings-chain.png)
 
 A failure that belongs to the configuration of a single engine stops the run instead of moving to the next provider: a DeepL glossary without a dictionary for the language pair of the translation reports its own error, because translating without the glossary would hide the mistake.
 
@@ -322,6 +322,7 @@ src/
     applications/             ModuleSettingsApplication
     features/translation/
       settings.ts             Provider settings registration and access
+      api-translation.ts      Translation by UUID and by text, without a sheet
       translation-pipeline.ts Provider-agnostic translation of HTML and text
       translation-run.ts      Token check and failure policy of the actions
       html-text.ts            Plain text, paragraphs, and escaping of HTML
@@ -361,9 +362,12 @@ Macros and other modules reach the API at `game.modules.get("comprehend-language
 const api = game.modules.get("comprehend-languages").api;
 await api.whenReady;
 await api.openSettings();
+
+// The GM can translate a document by UUID, without opening its sheet.
+const outcome = await api.translate("JournalEntry.abc123", { inPlace: true });
 ```
 
-`ModuleApi` exposes `id`, `title`, `version`, `ready`, `status`, `error`, `whenReady`, `open()`, `openSettings()`, `getStatus()`, and the canonical `socket` service. See the [API reference](wiki/api/api.md) and [runtime behavior](wiki/runtime.md).
+`ModuleApi` exposes `id`, `title`, `version`, `ready`, `status`, `error`, `whenReady`, `open()`, `openSettings()`, `getStatus()`, `translate()`, `translateText()`, and the canonical `socket` service. See the [API reference](wiki/api/api.md) and [runtime behavior](wiki/runtime.md).
 
 ## Testing and quality
 

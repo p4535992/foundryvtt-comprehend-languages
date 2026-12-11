@@ -10,5 +10,9 @@ export async function checkConsumer(api: ModuleApi) {
   await ready.socket.executeAsUser("getStatus", 17);
   // @ts-expect-error Native payloads must be JSON objects or arrays.
   await ready.socket.executeAsGM("getStatus", true);
-  return { active, version };
+  const translated = await ready.translate("JournalEntry.abc", { inPlace: true });
+  const text: string = await ready.translateText("Hello", { targetLanguage: "DE" });
+  // @ts-expect-error In-place translation is a boolean.
+  await ready.translate("JournalEntry.abc", { inPlace: "yes" });
+  return { active, version, translated, text };
 }

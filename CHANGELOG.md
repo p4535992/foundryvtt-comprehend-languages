@@ -4,8 +4,19 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [14.0.0] - 2026-12-11
+
 ### Added
 
+- A translate control in the header of journal entry and item sheets, available to the GM.
+- `Alt+T` translates the current text selection into a read-only dialog. The keybinding is configurable in Foundry's controls.
+- Typed DeepL failures for an exceeded monthly quota, an invalid token, and rate limiting, each with its own message.
+- The module API at `game.modules.get("comprehend-languages").api`, with readiness, status, and settings-window access.
+- `api.translate(uuid, options?)` translates a journal entry, a journal page, an item, or an actor by UUID without opening its sheet, and returns the UUID and the name of the translated document, or `null` when the document has nothing to translate. A journal page UUID translates the entry that owns the page.
+- `api.translateText(text, options?)` translates a text or HTML fragment for a macro, without touching a document and without the Gamemaster requirement of the document translation.
+- `inPlace` and `targetLanguage` overrides on both API methods, applied to one call without changing the stored settings.
+- Typed failures for the API, so a caller handles a rejected promise instead of a dialog: `NotAuthorizedError` for a caller that is not a Gamemaster, `UnsupportedDocumentError` for a UUID the module does not translate, and the existing provider failures for a missing key, a disabled provider, a quota, a rate limit, and an unreachable service.
+- Versioned guides under `wiki/` for configuration, development, runtime behavior, verification, and releasing.
 - Four translation providers, each with its own settings: MyMemory without an account (the new default), Lingva with a list of public instances and automatic fallback, a LibreTranslate endpoint of your own, and DeepL with its API token.
 - A provider selector in the module settings window: the pressed engine is the active one, and the panel below shows only the settings of that engine, with the hint of each field.
 - A documentation link in each provider panel, which opens the official page of that engine: the MyMemory usage limits, the Lingva instances and API, the LibreTranslate API reference, or the DeepL API documentation.
@@ -30,6 +41,10 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ### Changed
 
+- Rebuilt the module on the TypeScript and Vite toolchain: strict types against the Foundry v14 declarations, `node --test` suites, ESLint, Prettier, and reproducible release packaging.
+- Dialogs use `foundry.applications.api.DialogV2` instead of the removed `ui.windows` workflow.
+- The manifest requires Foundry v14, the generation the module is verified on, so the module is no longer installed on v12 or v13.
+- Translation requests keep the HTML formatting of the source text and convert legacy `@Actor[...]` links to the `@UUID[...]` syntax.
 - The module settings window configures one provider at a time: the pressed engine is the active one, the panel below shows only its settings, and a field is saved when the operator leaves it.
 - The provider buttons of the module settings window are tabs: the selected tab is marked with `aria-selected`, and the panel below it is the `tabpanel` of that tab.
 - The **Priority** dropdown of a provider states in its label that the value is used only when the translation chain is enabled, so the panel does not suggest a second selection rule while the chain is off.
@@ -43,29 +58,6 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - Fragments without text are kept as they are and are not sent to a provider.
 - The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
 
-### Fixed
-
-- A request the browser blocks (CORS, offline machine, unreachable proxy, LibreTranslate server that is not running) is reported as an unreachable provider with the hint to check the endpoint or the instances, instead of a generic failure that only said `Failed to fetch` in the console.
-- The **Translate Journal Name** setting translates the names of journal pages again, as in the previous releases.
-- A page or a description that contains only HTML tags is no longer sent to a provider as if it had text.
-
-## [14.0.0] - 2026-12-10
-
-### Added
-
-- A translate control in the header of journal entry and item sheets, available to the GM.
-- `Alt+T` translates the current text selection into a read-only dialog. The keybinding is configurable in Foundry's controls.
-- Typed DeepL failures for an exceeded monthly quota, an invalid token, and rate limiting, each with its own message.
-- The module API at `game.modules.get("comprehend-languages").api`, with readiness, status, and settings-window access.
-- Versioned guides under `wiki/` for configuration, development, runtime behavior, verification, and releasing.
-
-### Changed
-
-- Rebuilt the module on the TypeScript and Vite toolchain: strict types against the Foundry v14 declarations, `node --test` suites, ESLint, Prettier, and reproducible release packaging.
-- Dialogs use `foundry.applications.api.DialogV2` instead of the removed `ui.windows` workflow.
-- The manifest requires Foundry v14, the generation the module is verified on, so the module is no longer installed on v12 or v13.
-- Translation requests keep the HTML formatting of the source text and convert legacy `@Actor[...]` links to the `@UUID[...]` syntax.
-
 ### Removed
 
 - The webpack, Babel, Jest, and Cypress toolchain, together with the vendored Foundry declarations and the semantic-release configuration.
@@ -75,6 +67,10 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 ### Fixed
 
 - Existing worlds keep their DeepL token and preferences: the stored setting keys (`deepl-token`, `target-language`, `formality`, `in-place`, `separate-folder`, `translate-folder-name`, `translate-journal-name`) are unchanged.
+- A request the browser blocks (CORS, offline machine, unreachable proxy, LibreTranslate server that is not running) is reported as an unreachable provider with the hint to check the endpoint or the instances, instead of a generic failure that only said `Failed to fetch` in the console.
+- The **Translate Journal Name** setting translates the names of journal pages again, as in the previous releases.
+- A page or a description that contains only HTML tags is no longer sent to a provider as if it had text.
+- A world that translates with Microsoft Translator and stores only the Microsoft key is no longer blocked by the missing DeepL token: the shared token check reads the key of the selected provider, and the settings window reads the same key for the status of a provider panel.
 
 ## 13.0.0 (2026-02-18)
 

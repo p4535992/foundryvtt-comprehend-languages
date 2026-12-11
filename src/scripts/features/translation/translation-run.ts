@@ -8,9 +8,24 @@ import { logger } from "../../logger.ts";
 import { describeTranslationError, showErrorDialog, showNoProviderDialog, showTokenMissingDialog } from "./dialogs.ts";
 import { resetExhaustedProviders } from "./providers/chain-provider.ts";
 import { hasUsableProvider } from "./providers/provider-factory.ts";
-import { providerRequiresToken } from "./providers/provider.ts";
+import { providerRequiresToken, providerToken } from "./providers/provider.ts";
 import { readTranslationSettings, type TranslationSettings } from "./settings.ts";
 import { translateHtml } from "./translation-pipeline.ts";
+
+/** Reason a translation run cannot start. */
+export type TranslationBlock = "token" | "provider";
+
+/**
+ * Report why a run cannot start, or null when it can.
+ * A run needs the key of the selected provider, and at least one provider that
+ * can receive a request.
+ * @param settings Preferences of the current translation run.
+ */
+export function blockedReason(settings: TranslationSettings): TranslationBlock | null {
+  const needsToken = !settings.providerChain && providerRequiresToken(settings.provider);
+  if (needsToken && !providerToken(settings.provider, settings).trim()) return "token";
+  return hasUsableProvider(settings) ? null : "provider";
+}
 
 /**
  * Tell the user that a document carries no text to translate.
@@ -44,11 +59,12 @@ export async function runTranslation(
   action: (settings: TranslationSettings) => Promise<void>,
 ): Promise<void> {
   const settings = readTranslationSettings();
-  if (!settings.providerChain && providerRequiresToken(settings.provider) && !settings.deepLToken) {
+  const blocked = blockedReason(settings);
+  if (blocked === "token") {
     showTokenMissingDialog();
     return;
   }
-  if (!hasUsableProvider(settings)) {
+  if (blocked === "provider") {
     showNoProviderDialog();
     return;
   }
