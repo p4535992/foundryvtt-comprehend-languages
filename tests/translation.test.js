@@ -4,6 +4,7 @@ import { DEEPL_PROXY_URL, translateText } from "../src/scripts/features/translat
 import {
   GlossaryError,
   InvalidTokenError,
+  ProviderUnavailableError,
   QuotaExceededError,
   TooManyRequestsError,
   TranslationError,
@@ -133,6 +134,22 @@ test("reports a glossary without the language pair as a glossary error", async (
     assert.equal(error.message, "Unknown Error");
     return true;
   });
+});
+
+test("reports a blocked DeepL request as an unreachable provider", async (t) => {
+  let calls = 0;
+  stubFetch(t, async () => {
+    calls += 1;
+    throw new TypeError("Failed to fetch");
+  });
+
+  await assert.rejects(translateText("Hello", "token", "DE"), (error) => {
+    assert.ok(error instanceof ProviderUnavailableError);
+    assert.equal(error.message, "The DeepL translation service is not reachable.");
+    assert.equal(error.cause.message, "Failed to fetch");
+    return true;
+  });
+  assert.equal(calls, 1);
 });
 
 test("routes the request through the configured proxy", async (t) => {

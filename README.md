@@ -201,6 +201,8 @@ Because of DeepL's CORS policy, browsers block the translation responses. The mo
 
 Your API key, the text you request to be translated, the glossary identifier, and the response pass through that proxy. Set **DeepL Proxy URL** to route the requests through a proxy you trust; an empty value keeps the proxy of this module, and a proxy of your own must forward the `glossary_id` parameter, or the translation runs without the glossary. The other providers do not use it: MyMemory, Lingva, and a LibreTranslate server answer with the CORS headers the browser needs, and a LibreTranslate server on the local network does not need them at all.
 
+A request the browser blocks never reaches the provider: `fetch` rejects with `Failed to fetch`, without a status and without a response body. `network.ts` reports that rejection as an unreachable provider, so the dialog asks you to check the endpoint or the instances instead of claiming an unknown failure, and the browser console keeps the original cause. The same message covers an offline machine, a proxy that is down, a LibreTranslate server that is not running, and a firewall or an extension that blocks the request.
+
 ## Development commands
 
 Install the dependencies with `npm ci`. In a local clone, the install also enables a Git pre-commit hook that formats staged files with Prettier.
@@ -258,6 +260,7 @@ src/
       chunker.ts              Split of a long text into provider requests
       providers/              MyMemory, Lingva, LibreTranslate, and DeepL engines
       deepl-client.ts         DeepL requests, retries, and typed failures
+      network.ts              Request helper that reports a blocked provider
       errors.ts               Typed translation failures
       dialogs.ts              Result, confirmation, and failure dialogs
       naming.ts               Name of a translated document

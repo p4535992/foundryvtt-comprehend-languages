@@ -4,6 +4,7 @@
  */
 
 import { DailyLimitError, TooManyRequestsError, TranslationError } from "../errors.ts";
+import { fetchOrUnavailable } from "../network.ts";
 import type { TranslateRequest, TranslationProvider } from "./provider.ts";
 
 /** Public MyMemory endpoint. */
@@ -58,7 +59,7 @@ export class MyMemoryProvider implements TranslationProvider {
     const query = new URLSearchParams({ q: request.text, langpair: `${source}|${request.targetLang}` });
     if (this.#email) query.set("de", this.#email);
 
-    const response = await fetch(`${MYMEMORY_ENDPOINT}?${query}`);
+    const response = await fetchOrUnavailable("MyMemory", `${MYMEMORY_ENDPOINT}?${query}`);
     if (response.status === 429) throw new TooManyRequestsError();
     if (!response.ok) throw new TranslationError(`MyMemory answered with the status ${response.status}.`);
 

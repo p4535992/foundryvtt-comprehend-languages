@@ -4,6 +4,7 @@
  */
 
 import { InvalidTokenError, TooManyRequestsError, TranslationError } from "../errors.ts";
+import { fetchOrUnavailable } from "../network.ts";
 import type { TranslateRequest, TranslationProvider } from "./provider.ts";
 
 /** Endpoint used when the setting is empty. */
@@ -51,7 +52,7 @@ export class LibreTranslateProvider implements TranslationProvider {
     };
     if (this.#token) body.api_key = this.#token;
 
-    const response = await fetch(this.#endpoint, {
+    const response = await fetchOrUnavailable("LibreTranslate", this.#endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

@@ -178,6 +178,25 @@ test("reports every Lingva instance as unavailable", async (t) => {
   await assert.rejects(provider.translate({ text: "Hello", targetLang: "it" }), ProviderUnavailableError);
 });
 
+test("reports a blocked request as an unreachable provider", async (t) => {
+  stubFetch(t, async () => {
+    throw new TypeError("Failed to fetch");
+  });
+
+  await assert.rejects(new MyMemoryProvider().translate({ text: "Hello", targetLang: "it" }), ProviderUnavailableError);
+  await assert.rejects(
+    new LibreTranslateProvider({ endpoint: "http://translate.local/translate" }).translate({
+      text: "Hello",
+      targetLang: "it",
+    }),
+    ProviderUnavailableError,
+  );
+  await assert.rejects(
+    new LingvaProvider({ instances: ["https://first.example"] }).translate({ text: "Hello", targetLang: "it" }),
+    ProviderUnavailableError,
+  );
+});
+
 test("posts an HTML fragment to LibreTranslate", async (t) => {
   let request;
   stubFetch(t, async (url, init) => {

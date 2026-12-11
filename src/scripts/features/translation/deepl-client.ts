@@ -11,6 +11,7 @@ import {
   TranslationError,
 } from "./errors.ts";
 import { DEFAULT_FORMALITY, type Formality } from "./settings.ts";
+import { fetchOrUnavailable } from "./network.ts";
 import { delay } from "./timing.ts";
 
 /**
@@ -79,7 +80,7 @@ async function requestDeepL(
   // The glossary must hold a dictionary for the language pair of the request.
   if (glossary) query.set("glossary_id", glossary);
 
-  const response = await fetch(requestUrl(proxyUrl, query), {
+  const response = await fetchOrUnavailable("DeepL", requestUrl(proxyUrl, query), {
     method: "GET",
     headers: { Authorization: `DeepL-Auth-Key ${token}` },
   });

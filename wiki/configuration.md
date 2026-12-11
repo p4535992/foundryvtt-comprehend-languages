@@ -58,6 +58,8 @@ The provider engines live in `src/scripts/features/translation/providers/` and s
 
 `deepl-client.ts` adds `glossary_id` to the request only when **DeepL Glossary ID** is not empty, because DeepL rejects a glossary that has no dictionary for the language pair of the request with a `400`; that status is reported as `GlossaryError`, while a `400` without a glossary stays a generic `TranslationError`. The glossary identifier is not a secret, but the account that owns the token must own the glossary.
 
+`network.ts` wraps the `fetch` of the DeepL, MyMemory, and LibreTranslate requests: a rejected promise (CORS, offline machine, unreachable endpoint or proxy) becomes a `ProviderUnavailableError`, which `dialogs.ts` localizes as an unreachable provider, and the original rejection stays in its `cause`. Lingva already maps every instance failure the same way, because it tries the next instance before giving up.
+
 ## Configuration file map
 
 | Original Pin Cushion file                                                                             | Active file here   | Adaptation                                                                                                                        |

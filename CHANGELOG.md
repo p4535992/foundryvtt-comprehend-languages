@@ -31,6 +31,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 
 ### Fixed
 
+- A request the browser blocks (CORS, offline machine, unreachable proxy, LibreTranslate server that is not running) is reported as an unreachable provider with the hint to check the endpoint or the instances, instead of a generic failure that only said `Failed to fetch` in the console.
 - The **Translate Journal Name** setting translates the names of journal pages again, as in the previous releases.
 - A page or a description that contains only HTML tags is no longer sent to a provider as if it had text.
 
