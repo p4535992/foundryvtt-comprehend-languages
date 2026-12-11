@@ -153,11 +153,11 @@
         },
         "TranslateDocumentNames": {
           "Name": "Dokumentnamen übersetzen",
-          "Hint": "Übersetzt die Namen von Journalen, Journalseiten und Gegenständen und lässt das Sprachpräfix weg."
+          "Hint": "Übersetzt die Namen von Journalen, Journalseiten und Gegenständen und lässt das Sprachkürzel am Ende weg."
         },
         "LinkRedirect": {
           "Name": "Übersetzte Dokumente über Links öffnen",
-          "Hint": "Ein Link zu einem Journaleintrag, einer Journalseite, einem Gegenstand oder einem Akteur öffnet die übersetzte Kopie der Zielsprache, wenn die Welt eine hat. Die Originaldokumente werden nie verändert, und ein Link bleibt auf dem Original, wenn keine Übersetzung existiert."
+          "Hint": "Ein Link zu einem Journaleintrag, einer Journalseite, einem Gegenstand oder einem Akteur öffnet die übersetzte Kopie in der Sprache des gelesenen Dokuments oder in der Zielsprache, wenn die Welt eine hat. Die Originaldokumente werden nie verändert, und ein Link bleibt auf dem Original, wenn keine Übersetzung existiert."
         }
       },
 

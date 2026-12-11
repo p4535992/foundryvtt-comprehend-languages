@@ -153,11 +153,11 @@
         },
         "TranslateDocumentNames": {
           "Name": "Traduire les noms des documents",
-          "Hint": "Traduit les noms des journaux, des pages de journal et des objets, et omet le préfixe de langue."
+          "Hint": "Traduit les noms des journaux, des pages de journal et des objets, et omet le code de langue à la fin."
         },
         "LinkRedirect": {
           "Name": "Ouvrir les documents traduits depuis les liens",
-          "Hint": "Un lien vers une entrée de journal, une page de journal, un objet ou un acteur ouvre la copie traduite de la langue cible lorsque le monde en possède une. Les documents originaux ne sont jamais modifiés et un lien reste sur l’original lorsqu’aucune traduction n’existe."
+          "Hint": "Un lien vers une entrée de journal, une page de journal, un objet ou un acteur ouvre la copie traduite dans la langue du document que vous lisez, ou dans la langue cible, lorsque le monde en possède une. Les documents originaux ne sont jamais modifiés et un lien reste sur l’original lorsqu’aucune traduction n’existe."
         }
       },
 

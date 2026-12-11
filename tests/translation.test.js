@@ -13,6 +13,7 @@ import {
   TranslationError,
   UnsupportedDocumentError,
 } from "../src/scripts/features/translation/errors.ts";
+import { determineFolder } from "../src/scripts/features/translation/folders.ts";
 import {
   escapeHtml,
   hasTranslatableText,
@@ -434,7 +435,7 @@ test("the translation API creates the translated copy and records it", async (t)
   const world = stubTranslationWorld(t, { values: { "preserve-html": false } });
   const page = journalPage();
   const entry = journalEntry([page]);
-  const created = journalEntry([page], { id: "copy", name: "DE_Entry" });
+  const created = journalEntry([page], { id: "copy", name: "Entry_DE" });
   world.resolved = async () => entry;
   globalThis.JournalEntry.createDocuments = async (sources) => {
     world.sources = sources;
@@ -444,12 +445,12 @@ test("the translation API creates the translated copy and records it", async (t)
 
   assert.deepEqual(await translateDocumentByUuid("JournalEntry.entry"), {
     uuid: "JournalEntry.copy",
-    name: "DE_Entry",
+    name: "Entry_DE",
     type: "JournalEntry",
     inPlace: false,
   });
   assert.equal(world.sources.length, 1);
-  assert.equal(world.sources[0].name, "DE_Entry");
+  assert.equal(world.sources[0].name, "Entry_DE");
   assert.equal(world.sources[0].folder, null);
   assert.deepEqual(world.sources[0].pages[0].text, { content: "<p>Hallo</p>", format: 1 });
   assert.deepEqual(world.writes, [
@@ -458,6 +459,33 @@ test("the translation API creates the translated copy and records it", async (t)
       value: { "JournalEntry.entry": { DE: { uuid: "JournalEntry.copy", pages: { page: "page" } } } },
     },
   ]);
+});
+
+test("the separate folder is named after the original and the language", async (t) => {
+  stubTranslationWorld(t);
+  const created = [];
+  globalThis.game.folders = [];
+  const previousFolder = globalThis.Folder;
+  globalThis.Folder = {
+    async createDocuments(sources) {
+      created.push(...sources);
+      return sources.map((source) => ({ ...source }));
+    },
+  };
+  t.after(() => {
+    if (previousFolder === undefined) delete globalThis.Folder;
+    else globalThis.Folder = previousFolder;
+  });
+
+  const document = new globalThis.JournalEntry({ folder: { name: "Chapters", type: "JournalEntry" } });
+  const folder = await determineFolder(document, {
+    separateFolder: true,
+    translateFolderName: false,
+    targetLanguage: "DE",
+  });
+
+  assert.equal(folder.name, "Chapters_DE");
+  assert.deepEqual(created, [{ name: "Chapters_DE", type: "JournalEntry" }]);
 });
 
 test("the translation API reports a document without text instead of creating a copy", async (t) => {

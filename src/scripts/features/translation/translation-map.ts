@@ -66,6 +66,23 @@ export function resolveTranslation(map: TranslationMap, uuid: string, language: 
 }
 
 /**
+ * Language of the copy that a document is, when the map records it as a translation.
+ * @param map Translations of the world.
+ * @param uuid UUID of a document or of a journal page.
+ * @returns The language the document translates, or null when it is not a recorded copy.
+ */
+export function translationLanguageOf(map: TranslationMap, uuid: string) {
+  const key = documentKey(uuid);
+  if (!key) return null;
+  for (const languages of Object.values(map)) {
+    for (const [language, translation] of Object.entries(languages)) {
+      if (translation.uuid === key) return language;
+    }
+  }
+  return null;
+}
+
+/**
  * Add or replace the translation of one document.
  * @param map Translations of the world.
  * @param originalUuid UUID of the translated document.

@@ -47,7 +47,7 @@ await api.whenReady;
 
 // Translate the description of an item into a new item, and read its UUID.
 const outcome = await api.translate("Item.abc123");
-console.log(outcome); // { uuid: "Item.def456", name: "DE_Sword", type: "Item", inPlace: false }
+console.log(outcome); // { uuid: "Item.def456", name: "Sword_DE", type: "Item", inPlace: false }
 
 // Replace the content of a journal entry in place.
 await api.translate("JournalEntry.ghi789", { inPlace: true });

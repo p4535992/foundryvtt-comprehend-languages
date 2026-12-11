@@ -31,7 +31,7 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - A warning when every provider is disabled: the translate controls do nothing and the module asks for at least one enabled provider instead of sending a request nobody can answer.
 - `ChainProvider` and the `isReady()` and `shouldFallback(error)` methods of the `TranslationProvider` contract, which report whether an engine can receive a request and whether its failure belongs to the engine or to the configuration of the run.
 - Laboratory scenarios in the private Foundry laboratory, under `scenarios/modules/comprehend-languages/`, that verify the translation feature in a real Foundry 14 world.
-- A **Link Redirect** setting, on by default: a link to a journal entry, a journal page, an item, or an actor opens the translated copy of the target language when the world has one. The module points the rendered link to the copy, so the stored content keeps its original links and removing the module leaves every link on the original.
+- A **Link Redirect** setting, on by default: a link to a journal entry, a journal page, an item, or an actor opens the translated copy in the language of the document you are reading, or in the target language, when the world has one. The module points the rendered link to the copy, so the stored content keeps its original links and removing the module leaves every link on the original.
 - `translation-map.ts` records the copy of every document translated from this version on, with the page pairs of a journal entry, and forgets a copy that is deleted.
 - `link-redirect.ts` redirects the `data-uuid` of the document links of every rendered application and chat message, and leaves a link on the original for a language without a copy.
 - A fifth translation provider, Microsoft Translator, configured with the subscription key of an Azure Translator resource and the region of that resource: the module posts the protected markup with `textType=html`, converts the stored language codes to the codes of the service (`ZH` becomes `zh-Hans`), and reports a rejected key, an exhausted quota, and a rate-limited request with their own messages.
@@ -57,6 +57,8 @@ Notable changes to this module are recorded here, following [Keep a Changelog](h
 - Legacy `@Actor[...]` links are preserved verbatim instead of being rewritten to `@UUID[...]`, because the placeholders already protect them.
 - Fragments without text are kept as they are and are not sent to a provider.
 - The screenshots moved from `img/` to `wiki/img/`, so they are published with the documentation that links them.
+- A translated copy is named `<original name>_<LANG>` instead of `<LANG>_<original name>`, and the separate folder follows the same rule, so the copies of one language sort by the original name next to the document they translate instead of grouping under the language code.
+- The links of a translated copy open the copies of the language of that copy: `pippo_en` keeps pointing at the English journals even when the target language of the world is another one, while a document that is not a copy keeps using the target language.
 
 ### Removed
 

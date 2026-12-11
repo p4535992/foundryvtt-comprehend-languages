@@ -6,7 +6,13 @@
 
 import { logger } from "../../logger.ts";
 import { readTranslationSettings } from "./settings.ts";
-import { forgetTranslation, readTranslationMap, resolveTranslation, type TranslationMap } from "./translation-map.ts";
+import {
+  forgetTranslation,
+  readTranslationMap,
+  resolveTranslation,
+  translationLanguageOf,
+  type TranslationMap,
+} from "./translation-map.ts";
 
 /** Selector of the document links Foundry renders in a sheet, a chat message, or an editor. */
 const LINK_SELECTOR = "a[data-link][data-uuid]";
@@ -22,6 +28,11 @@ const DELETED_DOCUMENT_HOOKS = Object.freeze([
 /** Minimal shape of a rendered document link, so the pass also runs on a fragment. */
 interface DocumentLink {
   dataset?: { uuid?: string };
+}
+
+/** Minimal shape of a rendered application, so the pass also runs on a fragment. */
+interface RenderedApplication {
+  document?: { uuid?: string } | null;
 }
 
 /**
@@ -61,15 +72,33 @@ export function redirectDocumentLinks(element: unknown, language: string, map: T
 }
 
 /**
+ * Language the links of a rendered application resolve to.
+ * A translated copy keeps the language it was translated into, so the links of
+ * `pippo_en` open the English copies; any other document, such as an original or
+ * a chat message, uses the target language of the world.
+ * @param application Application rendered by Foundry.
+ * @param map Translations of the world.
+ * @param fallback Target language of the world.
+ * @returns The language of the rendered copy, or the fallback.
+ */
+export function renderedTranslationLanguage(application: unknown, map: TranslationMap, fallback: string) {
+  const uuid = (application as RenderedApplication | null)?.document?.uuid;
+  return (uuid ? translationLanguageOf(map, uuid) : null) ?? fallback;
+}
+
+/**
  * Redirect the links of a rendered element with the settings of the world.
+ * @param application Application rendered by Foundry.
  * @param element Element rendered by Foundry.
  */
-function redirectRenderedLinks(element: unknown) {
+function redirectRenderedLinks(application: unknown, element: unknown) {
   const settings = readTranslationSettings();
   if (!settings.linkRedirect) return;
-  const redirected = redirectDocumentLinks(element, settings.targetLanguage, readTranslationMap());
+  const map = readTranslationMap();
+  const language = renderedTranslationLanguage(application, map, settings.targetLanguage);
+  const redirected = redirectDocumentLinks(element, language, map);
   if (redirected > 0) {
-    logger.debug(`Pointed ${redirected} document link(s) to the ${settings.targetLanguage} translation.`);
+    logger.debug(`Pointed ${redirected} document link(s) to the ${language} translation.`);
   }
 }
 
@@ -86,12 +115,14 @@ function forgetDeletedDocument(document: { uuid?: string }) {
 
 /**
  * Point the document links of every rendered application and chat message to the
- * translated copies of the target language, and keep the map free of deleted
- * documents. The stored content keeps its original links, so removing the module
- * restores them.
+ * translated copies of the language of the rendered document, and keep the map
+ * free of deleted documents. The stored content keeps its original links, so
+ * removing the module restores them.
  */
 export function registerLinkRedirect() {
-  Hooks.on("renderApplicationV2", (_application: unknown, element: unknown) => redirectRenderedLinks(element));
-  Hooks.on("renderChatMessageHTML", (_message: unknown, element: unknown) => redirectRenderedLinks(element));
+  Hooks.on("renderApplicationV2", (application: unknown, element: unknown) =>
+    redirectRenderedLinks(application, element),
+  );
+  Hooks.on("renderChatMessageHTML", (_message: unknown, element: unknown) => redirectRenderedLinks(null, element));
   for (const hook of DELETED_DOCUMENT_HOOKS) Hooks.on(hook, forgetDeletedDocument);
 }

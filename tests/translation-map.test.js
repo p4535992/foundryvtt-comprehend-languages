@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { redirectDocumentLinks } from "../src/scripts/features/translation/link-redirect.ts";
+import {
+  redirectDocumentLinks,
+  renderedTranslationLanguage,
+} from "../src/scripts/features/translation/link-redirect.ts";
 import {
   documentKey,
   pageIdOf,
   pruneTranslationMap,
   recordTranslation,
   resolveTranslation,
+  translationLanguageOf,
 } from "../src/scripts/features/translation/translation-map.ts";
 
 const ENTRY = "JournalEntry.aaaaaaaaaaaaaaaa";
@@ -142,4 +146,44 @@ test("leaves the links untouched without a translation of the language", (t) => 
 test("ignores an element without links", () => {
   assert.equal(redirectDocumentLinks(null, "DE", worldMap()), 0);
   assert.equal(redirectDocumentLinks({}, "DE", worldMap()), 0);
+});
+
+test("reads the language of a recorded copy", () => {
+  assert.equal(translationLanguageOf(worldMap(), TRANSLATED_ENTRY), "DE");
+  assert.equal(translationLanguageOf(worldMap(), TRANSLATED_PAGE), "DE");
+  assert.equal(translationLanguageOf(worldMap(), TRANSLATED_ITEM), "DE");
+  assert.equal(translationLanguageOf(worldMap(), ENTRY), null);
+  assert.equal(translationLanguageOf(worldMap(), "JournalEntry.9999999999999999"), null);
+  assert.equal(translationLanguageOf(worldMap(), "Compendium.dnd5e.monsters.Actor.goblin"), null);
+});
+
+test("resolves the links of a copy in the language of the copy", () => {
+  const map = worldMap();
+  assert.equal(renderedTranslationLanguage({ document: { uuid: TRANSLATED_ENTRY } }, map, "IT"), "DE");
+  assert.equal(renderedTranslationLanguage({ document: { uuid: ENTRY } }, map, "IT"), "IT");
+  assert.equal(renderedTranslationLanguage({ document: { uuid: PAGE } }, map, "IT"), "IT");
+  assert.equal(renderedTranslationLanguage(null, map, "IT"), "IT");
+  assert.equal(renderedTranslationLanguage({}, map, "IT"), "IT");
+  assert.equal(renderedTranslationLanguage({ document: null }, map, "IT"), "IT");
+});
+
+test("opens the copies of the language of the rendered document", (t) => {
+  stubDocumentLookup(t, [TRANSLATED_ENTRY, TRANSLATED_ITEM]);
+  const map = {
+    [ENTRY]: { EN: { uuid: TRANSLATED_ENTRY } },
+    [ITEM]: { EN: { uuid: TRANSLATED_ITEM }, DE: { uuid: "Item.3333333333333333" } },
+  };
+  const english = { document: { uuid: TRANSLATED_ENTRY } };
+  const { element, links } = fakeElement(ITEM);
+  assert.equal(redirectDocumentLinks(element, renderedTranslationLanguage(english, map, "DE"), map), 1);
+  assert.equal(links[0].dataset.uuid, TRANSLATED_ITEM);
+});
+
+test("keeps a link on the original when the language of the copy has no translation", (t) => {
+  stubDocumentLookup(t, [TRANSLATED_ITEM]);
+  const map = { [ENTRY]: { EN: { uuid: TRANSLATED_ENTRY } }, [ITEM]: { DE: { uuid: TRANSLATED_ITEM } } };
+  const english = { document: { uuid: TRANSLATED_ENTRY } };
+  const { element, links } = fakeElement(ITEM);
+  assert.equal(redirectDocumentLinks(element, renderedTranslationLanguage(english, map, "DE"), map), 0);
+  assert.equal(links[0].dataset.uuid, ITEM);
 });

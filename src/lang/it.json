@@ -153,11 +153,11 @@
         },
         "TranslateDocumentNames": {
           "Name": "Traduci i nomi dei documenti",
-          "Hint": "Traduce i nomi dei diari, delle pagine dei diari e degli oggetti, e omette il prefisso della lingua."
+          "Hint": "Traduce i nomi dei diari, delle pagine dei diari e degli oggetti, e omette il codice della lingua in coda."
         },
         "LinkRedirect": {
           "Name": "Apri i documenti tradotti dai link",
-          "Hint": "Un link a una voce di diario, a una pagina di diario, a un oggetto o a un attore apre la copia tradotta della lingua di arrivo quando il mondo ne ha una. I documenti originali non vengono mai modificati e un link resta sull’originale quando non esiste una traduzione."
+          "Hint": "Un link a una voce di diario, a una pagina di diario, a un oggetto o a un attore apre la copia tradotta nella lingua del documento che stai leggendo, o nella lingua di arrivo, quando il mondo ne ha una. I documenti originali non vengono mai modificati e un link resta sull’originale quando non esiste una traduzione."
         }
       },
 

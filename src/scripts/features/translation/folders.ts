@@ -23,7 +23,7 @@ export async function determineFolder(
 
   const name = settings.translateFolderName
     ? await translatePlainText(parent.name, settings)
-    : `${settings.targetLanguage}_${parent.name}`;
+    : `${parent.name}_${settings.targetLanguage}`;
   const folderType = parent.type;
 
   const existing = game.folders.find((folder) => folder.name === name && folder.type === folderType);

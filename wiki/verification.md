@@ -132,6 +132,12 @@ DeepL re-tags inline markup: in the second paragraph the closing `</span>` moved
 
 `api.translate()` and `api.translateText()`, and the per-provider token check they share with the sheet control, were added after the laboratory run of this release. They are covered by the Node suites only: the resolution of a document UUID and of a journal page UUID, the Gamemaster requirement, a UUID the module does not translate, an unsupported target language, the missing key of the selected provider, a world without an enabled provider, the in-place update, the created copy with its record in the translation map, a document without text, and a text fragment. The suites run with **Preserve HTML** off, because translating an HTML fragment needs the browser document; the HTML path and the Microsoft key fix therefore still need a laboratory run before the API is used in a world.
 
+### Copy naming and link language
+
+The language code of a translated copy moved from the front to the end of the name (`<name>_DE` instead of `DE_<name>`), for the copies and for the separate folder, so the copies of one language sort by the original name. The link redirect also resolves the links of a rendered copy in the language of that copy, instead of always using the target language of the world.
+
+Both changes came after the laboratory run of this release, which recorded the copies as `DE_<name>` and verified the redirect from an original document only. They are covered by the Node suites: the name of the copy and of the separate folder, the language read from the record of the copies, the redirect of a link inside a copy, and the link that stays on the original when the language of the copy has no translation. A laboratory run must still confirm in a real world that a copy is created as `<name>_DE`, that its folder is `<folder>_DE`, and that a link inside `pippo_en` opens the English copy.
+
 ## Maintaining the verification record
 
 Keep release-specific test results separate from compatibility claims. Adding a dependency, integration, compendium, or permission-sensitive feature may require additional focused checks. Record the exact Foundry build and client roles used when completing runtime validation.
