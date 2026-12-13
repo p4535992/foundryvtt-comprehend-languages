@@ -1,15 +1,10 @@
 {
-  "entryPoints": [
-    "src/scripts/api.ts",
-    "src/scripts/applications/module-settings.ts",
-    "src/scripts/socket/module-socket.ts",
-    "src/scripts/socket/socketlib-proxy.ts"
-  ],
+  "entryPoints": ["src", "build", "vite.config.ts"],
   "entryPointStrategy": "expand",
-  "tsconfig": "tsconfig.json",
+  "tsconfig": "tsconfig.typedoc.json",
   "out": ".generated/reference",
-  "name": "Module developer reference",
-  "readme": "wiki/api.md",
+  "name": "Comprehend Languages developer reference",
+  "readme": "wiki/api/api.md",
   "githubPages": false,
   "treatWarningsAsErrors": true,
   "disableSources": true,
