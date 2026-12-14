@@ -38,14 +38,9 @@ The module was created with [PDF to Foundry](https://gitlab.com/fryguy1013/pdfto
 
 ## Requirements
 
-| Requirement        | Version/source                                | Why it is needed                   |
-| ------------------ | --------------------------------------------- | ---------------------------------- |
-| Foundry VTT        | v14, verified on v14                          | Runtime                            |
-| Translation source | MyMemory, Lingva, LibreTranslate, or DeepL    | Translations                       |
-| Node.js            | 24.14.1 or later, per `.nvmrc` and `engines`  | Development and release tools only |
-| npm                | 11.9.0 with the committed `package-lock.json` | Reproducible installs              |
+Use Foundry VTT 14 and choose a translation provider. The module supports MyMemory, Lingva, LibreTranslate, DeepL and Microsoft Translator.
 
-Foundry runs the generated `module.js`. Node, TypeScript, Vite, Sass, and the linting tools are development dependencies.
+The interface is available in English, German, Spanish, French, Italian, Japanese and Brazilian Portuguese. Missing translations fall back to English.
 
 ## Installation
 
@@ -262,7 +257,7 @@ A browser accepts a translation response only when it carries an `Access-Control
 | DeepL                | Not sent           | **DeepL Proxy URL**: empty keeps the proxy of this module, `https://deepl-api-proxy.stbaf.de/v2/translate?`                                                  |
 | Microsoft Translator | Not documented     | **Microsoft Translator Endpoint**: empty calls `https://api.cognitive.microsofttranslator.com/translate`; set a proxy of your own when the browser blocks it |
 
-A request the browser blocks never reaches the provider: `fetch` rejects with `Failed to fetch`, without a status and without a response body. `network.ts` reports that rejection as an unreachable provider, so the dialog asks you to check the endpoint or the instances instead of claiming an unknown failure, and the browser console keeps the original cause. The same message covers an offline machine, a proxy that is down, a LibreTranslate server that is not running, and a firewall or an extension that blocks the request. The CORS behaviour of MyMemory, Lingva, and LibreTranslate is not part of the automated checks; see [verification](wiki/verification.md).
+If the dialog reports an unreachable provider, check your connection and the configured endpoint or instances. A stopped server, unavailable proxy, firewall or browser extension can cause the same warning. The browser console shows the underlying error.
 
 ### DeepL proxy
 
@@ -272,129 +267,9 @@ Your API key, the text you request to be translated, the glossary identifier, an
 
 A proxy in front of Microsoft Translator receives the Azure key, the region, the text you request to be translated, and the response. Set **Microsoft Translator Endpoint** to the full URL of the proxy, which must forward the `api-version`, `to`, `from`, and `textType` parameters and the `Ocp-Apim-Subscription-Key` and `Ocp-Apim-Subscription-Region` headers; an empty value calls `https://api.cognitive.microsofttranslator.com/translate` directly.
 
-## Development commands
-
-Install the dependencies with `npm ci`. In a local clone, the install also enables a Git pre-commit hook that formats staged files with Prettier.
-
-| Command                                                           | Purpose                                                                                     |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                     | Create one development build with source maps.                                              |
-| `npm run watch`                                                   | Rebuild while source and copied resources change.                                           |
-| `npm run hot`                                                     | Start Vite's local proxy to the running Foundry server.                                     |
-| `npm run build`                                                   | Create the production distribution in `dist/`.                                              |
-| `npm run link`                                                    | Link `dist/comprehend-languages/` into the configured Foundry Data directory.               |
-| `npm run foundry -- --version 14`                                 | Launch a configured Foundry installation.                                                   |
-| `npm run typecheck`                                               | Check strict runtime types against the Foundry v14 declarations.                            |
-| `npm run lint`                                                    | Check TypeScript sources, JavaScript tests and configuration, and JSON conventions.         |
-| `npm run format`                                                  | Format project text files with Prettier.                                                    |
-| `npm run format:check`                                            | Check formatting without changing files.                                                    |
-| `npm test`                                                        | Run the behavioral tests with Node's built-in test runner.                                  |
-| `npm run types`                                                   | Generate declarations from the TypeScript sources.                                          |
-| `npm run docs`                                                    | Generate the TypeDoc HTML reference.                                                        |
-| `npm run verify:package`                                          | Validate a built module and its manifest paths.                                             |
-| `npm run check`                                                   | Run typecheck, lint, formatting, declarations, docs, tests, build, and distribution checks. |
-| `npm run release:prepare -- --tag 14.0.0 --repository OWNER/REPO` | Prepare the release assets for a version.                                                   |
-| `npm run upstream:check`                                          | Compare the approved template files with the recorded baseline.                             |
-
-Copy `foundryconfig.example.json` to `foundryconfig.json` and set the local paths before using `npm run link` or `npm run foundry`. Its `dataPath` is Foundry's **Data directory**, which contains `modules`, `systems`, and `worlds`.
-
-See [development](wiki/development.md) for watch mode, identity validation, and project conventions, and [releasing](wiki/releasing.md) for the publication workflow.
-
-## Project structure
-
-```text
-src/
-  module.json                 Module identity, compatibility, and resource lists
-  foundry.d.ts                Foundry globals and the module API types
-  module.ts                   Styles and lifecycle entry point
-  lang/                       English source strings and the shipped translations, under the module namespace
-  styles/module.scss          Sass styles with the injected module id
-  templates/                  Handlebars templates
-  assets/                     Module artwork
-  scripts/
-    constants.ts              Identity constants and derived paths
-    api.ts                    ModuleApi class and readiness contract
-    logger.ts                 Module-scoped diagnostics
-    settings.ts               Client debug setting
-    handlebars-helpers.ts     Module-scoped Handlebars helper registry
-    socket/                   Native Foundry 14 query service and handlers
-    hooks/                    init, setup, and ready registration
-    applications/             ModuleSettingsApplication
-    features/translation/
-      settings.ts             Provider settings registration and access
-      api-translation.ts      Translation by UUID and by text, without a sheet
-      translation-pipeline.ts Provider-agnostic translation of HTML and text
-      translation-run.ts      Token check and failure policy of the actions
-      html-text.ts            Plain text, paragraphs, and escaping of HTML
-      foundry-sanitizer.ts    Foundry placeholders and text-node translation
-      chunker.ts              Split of a long text into provider requests
-      providers/              MyMemory, Lingva, LibreTranslate, DeepL, Microsoft Translator, and the chain
-      deepl-client.ts         DeepL requests, retries, and typed failures
-      microsoft-client.ts     Microsoft Translator requests, retries, and typed failures
-      network.ts              Request helper that reports a blocked provider
-      errors.ts               Typed translation failures
-      dialogs.ts              Result, confirmation, and failure dialogs
-      naming.ts               Name of a translated document
-      folders.ts              Folder of a translated document
-      timing.ts               Shared delay between requests and pages
-      journal-translator.ts   Journal entry translation
-      item-translator.ts      Item description translation
-      actor-translator.ts     Actor biography translation
-      translation-map.ts      Record of the translated copies of the world
-      link-redirect.ts        Links that open the translated copy
-      selection-translator.ts Selected text translation
-      header-controls.ts      Sheet control and keybinding registration
-build/                        TypeScript development, build, and release scripts
-tests/                        Node test runner suites
-wiki/                         Configuration, development, runtime, and release guides
-wiki/img/                     Screenshots used by the README and the guides
-```
-
-### Translations
-
-`lang/en.json` is the source language of the module. The shipped files keep the same keys in German, Spanish, French, Italian, Japanese, and Brazilian Portuguese, and `src/module.json` declares each one so Foundry offers it in its language dropdown. Foundry falls back to English for a key that a translation does not provide. The build replaces the `__MODULE_ID__` root of every file with the module id, so a translation never names the module directly.
-
 ## Module API
 
-Macros and other modules reach the API at `game.modules.get("comprehend-languages").api` after Foundry's `init` hook.
-
-```js
-const api = game.modules.get("comprehend-languages").api;
-await api.whenReady;
-await api.openSettings();
-
-// The GM can translate a document by UUID, without opening its sheet.
-const outcome = await api.translate("JournalEntry.abc123", { inPlace: true });
-```
-
-`ModuleApi` exposes `id`, `title`, `version`, `ready`, `status`, `error`, `whenReady`, `open()`, `openSettings()`, `getStatus()`, `translate()`, `translateText()`, and the canonical `socket` service. See the [API reference](wiki/api/api.md) and [runtime behavior](wiki/runtime.md).
-
-## Testing and quality
-
-`npm test` runs the behavioral suites with Node's built-in test runner. They cover the module lifecycle and settings registration, the native socket service and its compatibility adapter, the release tooling, the DeepL request handling, the Microsoft Translator request handling, the five provider engines, the Foundry placeholders, the chunker, the translation pipeline, the translation error mapping, the record of the translated copies, and the link redirect.
-
-`npm run check` runs the full gate: typecheck, lint, formatting, declaration generation, TypeDoc, tests, production build, and the distribution checks. Build-time checks do not replace a Foundry runtime check: test the module in a clean v14 world with the provider you actually use before publishing.
-
-The runtime check runs in the private Foundry laboratory, which owns its scenarios: they live in its `scenarios/modules/comprehend-languages/` directory rather than in this repository, because the runner validates each scenario against the module and the system it belongs to. Install the build with `lab.py prepare --module-dist dist/comprehend-languages`, then run from the laboratory root:
-
-```sh
-npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/dnd5e/comprehend_languages --enable
-npm run smoke -- dnd5e --module comprehend-languages --scenario modules/comprehend-languages/common/comprehend_languages_providers --enable
-```
-
-`comprehend_languages` verifies the API contract, the settings, the keybinding, the sheet control, the token dialog, and the "nothing to translate" notice, and it exercises the translation pipeline with a stubbed DeepL endpoint when the world has no token. `comprehend_languages_providers` stubs every provider and checks what each engine receives (including the DeepL glossary), the chunking, the provider tabs of the settings window, and the order of the translation chain. The [verification record](wiki/verification.md#local-laboratory-run-on-foundry-14371) lists the results, the live DeepL run, and the remaining gaps.
-
-## Documentation
-
-| Guide                                  | Content                                                       |
-| -------------------------------------- | ------------------------------------------------------------- |
-| [Configuration](wiki/configuration.md) | Identity files, settings, formatting, and local configuration |
-| [Development](wiki/development.md)     | Build commands, watch mode, types, and conventions            |
-| [Runtime](wiki/runtime.md)             | Lifecycle, public API, socket service, and applications       |
-| [API reference](wiki/api/api.md)       | Public API for macros and integrations                        |
-| [Verification](wiki/verification.md)   | Automated checks and runtime smoke tests                      |
-| [Releasing](wiki/releasing.md)         | Changelog rules, release assets, and publication              |
-| [Upstream](wiki/upstream.md)           | Comparing the template baseline with the recorded hashes      |
+GMs can use macros to translate a journal entry, item or actor by UUID without opening its sheet. The [API reference](wiki/api/api.md) also explains how to translate a text fragment.
 
 ## Issues
 

@@ -11,7 +11,7 @@ All project guides live in this wiki/ directory alongside the src/ and build/ di
 | [Releasing](releasing.md)         | Changelog preparation, exact-tag artifacts, release descriptions, and installation         |
 | [Upstream](upstream.md)           | Checking for changes in the template used to create this module                            |
 
-Start with the [project README](../README.md) for setup and the command overview. The [build tools reference](../build/README.md) documents the npm commands for development and release packaging.
+See the [project README](../README.md) for installation and use. The [development guide](development.md#local-setup) explains local setup. The [build tools reference](../build/README.md) lists the commands for development and release packaging.
 
 See [verification](verification.md) for automated release checks and Foundry runtime validation requirements.
 
