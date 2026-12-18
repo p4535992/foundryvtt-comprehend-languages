@@ -4,7 +4,7 @@ import { watch } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { PROJECT_ROOT, errorMessage, getModuleDirectory, isMain, readManifest, reportError } from "./config.ts";
-import { renderLanguageSource, validateProjectIdentity } from "./identity.ts";
+import { parseLanguageSource, validateProjectIdentity } from "./identity.ts";
 import { cleanModuleDirectory, prepareModuleDirectory } from "./clean.ts";
 
 export const STATIC_DIRECTORIES = ["lang", "templates", "assets"];
@@ -57,9 +57,10 @@ export async function readStaticResource(
 ) {
   const bytes = await fs.readFile(file);
   const relative = path.relative(sourceRoot, file).split(path.sep).join("/");
-  return relative.startsWith("lang/") && relative.endsWith(".json")
-    ? renderLanguageSource(bytes, { moduleId, filename: relative })
-    : bytes;
+  if (relative.startsWith("lang/") && relative.endsWith(".json")) {
+    parseLanguageSource(bytes, { moduleId, filename: relative });
+  }
+  return bytes;
 }
 
 export function isStaticResource(file: string, sourceRoot = path.join(PROJECT_ROOT, "src")) {

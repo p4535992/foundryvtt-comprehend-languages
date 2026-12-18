@@ -17,7 +17,7 @@ Vite builds the TypeScript runtime into the ES module that Foundry loads. Node 2
 | `build/`                 | Development commands, Vite builds, and release packaging | Excluded from the module                          |
 | `wiki/`                  | Development and runtime documentation                    | `dist/<module-id>/wiki/`                          |
 
-The build copies static resources explicitly. It transforms the `__MODULE_ID__` language root structurally and shares that transformation with watch mode and the hot proxy; it does not perform text replacement inside translation values. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy TypeScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included.
+The build copies static resources explicitly. Build, watch and hot reload check that each translation file has the `comprehend-languages` root and copy its contents unchanged. Vite injects the validated module id as Sass `$module-id`. It does not expose the whole `src` directory as a public directory, and it does not copy TypeScript sources or pack source JSON into the distribution. README, CHANGELOG, and license notices are included.
 
 Assets imported through TypeScript or styles are emitted under `scripts/generated-assets/`. This separate namespace keeps Vite-generated files safe when the static `assets/` directory is synchronized.
 
@@ -77,7 +77,7 @@ wiki/img/                     Screenshots used by the README and the guides
 
 ### Translations
 
-`src/lang/en.json` is the source language of the module. The shipped files keep the same keys in German, Spanish, French, Italian, Japanese, and Brazilian Portuguese, and `src/module.json` declares each one so Foundry offers it in its language dropdown. Foundry falls back to English for a key that a translation does not provide. The build replaces the `__MODULE_ID__` root of every file with the module id, so a translation never names the module directly.
+`src/lang/en.json` is the source language of the module. The shipped files keep the same keys in German, Spanish, French, Italian, Japanese, and Brazilian Portuguese, and `src/module.json` declares each one so Foundry offers it in its language dropdown. Foundry falls back to English for a key that a translation does not provide. Each file uses the manifest ID `comprehend-languages` as its root key.
 
 ## Local setup
 
@@ -114,20 +114,9 @@ The first command builds the module. The second links `dist/<module-id>` into `D
 
 On Windows, the link command creates a directory junction. Running it again with the same target is harmless. It refuses to replace a real directory or silently repoint an existing link.
 
-## Rename a template copy
+## Module identity
 
-Use explicit options; there is no interactive prompt:
-
-```sh
-npm run rename-module -- --id my-module --title "My Module" --version 14.0.0 --description "My Foundry module." --repository example/my-module --dry-run
-npm run rename-module -- --id my-module --title "My Module" --version 14.0.0 --description "My Foundry module." --repository example/my-module
-```
-
-The module id must begin with a lowercase letter and use lowercase letters, numbers, and hyphens. `--repository` accepts `owner/repository` or a GitHub HTTPS URL. If omitted, existing repository URLs are retained.
-
-The command targets exactly `src/module.json`, `package.json`, and `src/scripts/constants.ts`, plus generated name/version/license metadata at the root of `package-lock.json`. `--version` synchronizes the three versions and version-specific release URLs. Each identity constant must have exactly one exported string-literal declaration; computed or missing declarations fail before files are written.
-
-Repository metadata changes only when `--repository` is supplied. The command preserves documentation, changelog history, upstream provenance, language source, styles, binary assets, pack data, and unrelated code. Language namespaces and CSS scoping follow the identity through the build. Review the three authored files and generated lock metadata, rebuild, and create the link for the new id. A release also needs its own manually curated changelog entry.
+The manifest ID is `comprehend-languages`. Keep `src/module.json`, `package.json`, `src/scripts/constants.ts`, and the root key of every file in `src/lang/` in sync. After changing package metadata, refresh the lockfile. Run `npm run lint:json` to validate the module and its translations.
 
 ## Manifest defaults
 
@@ -244,7 +233,7 @@ Document the public TypeScript API with doc comments and keep types in the signa
 npm run check
 ```
 
-Install the locked dependencies with `npm ci` before running the checks. When packs are declared, `npm run check` compiles them from `packs-src/` in a temporary directory and verifies them together with the production build. Use `npm run verify:package` to validate the actual contents of an already built and packed installation. They exercise rename behavior with binary assets, cleanup ownership, symlink safety, resource watching, argument handling, and pack path/overwrite checks. Runtime tests verify module behavior using controlled Foundry substitutes. They do not replace a real Foundry smoke test.
+Install the locked dependencies with `npm ci` before running the checks. When packs are declared, `npm run check` compiles them from `packs-src/` in a temporary directory and verifies them together with the production build. Use `npm run verify:package` to validate the actual contents of an already built and packed installation. They exercise translation validation, binary asset copying, cleanup ownership, symlink safety, resource watching, argument handling, and pack path/overwrite checks. Runtime tests verify module behavior using controlled Foundry substitutes. They do not replace a real Foundry smoke test.
 
 After dependencies are installed, verify that both development and production builds contain every manifest resource. In Foundry 14, open the settings application, change the client debug setting, reload, and repeat as a player. Verify the API and socket paths, caller policies, per-user results, and runtime manifest serialization described in the runtime guide. Check that repeated open/close cycles do not add duplicate listeners. For hot mode, test a CSS change and a TypeScript change separately. If adding packs, perform a real CLI pack/unpack round trip with stable document ids before releasing content.
 

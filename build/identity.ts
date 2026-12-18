@@ -5,12 +5,11 @@ import { pathToFileURL } from "node:url";
 import { PROJECT_ROOT, readManifest } from "./config.ts";
 import { parseReleaseTag } from "./verify-package.ts";
 
-export const LANGUAGE_NAMESPACE = "__MODULE_ID__";
-
 function requireIdentity(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+/** Check that the manifest, package metadata and runtime constants agree. */
 export async function validateProjectIdentity({ projectRoot = PROJECT_ROOT } = {}) {
   const manifest = readManifest(projectRoot);
   const packageJson = JSON.parse(await fs.readFile(path.join(projectRoot, "package.json"), "utf8"));
@@ -52,13 +51,14 @@ export async function validateProjectIdentity({ projectRoot = PROJECT_ROOT } = {
   return { manifest, packageJson, constants };
 }
 
-export function renderLanguageSource(
+/** Read a translation catalog and check its only root key against the manifest ID. */
+export function parseLanguageSource(
   bytes: Buffer,
   { moduleId, filename = "Language source" }: { moduleId?: string; filename?: string },
 ) {
   requireIdentity(
     typeof moduleId === "string" && /^[a-z][a-z0-9-]*$/u.test(moduleId),
-    "A valid module ID is required to render translations.",
+    "A valid module ID is required to validate translations.",
   );
   const translations = JSON.parse(bytes.toString("utf8"));
   requireIdentity(
@@ -66,13 +66,13 @@ export function renderLanguageSource(
       typeof translations === "object" &&
       !Array.isArray(translations) &&
       Object.keys(translations).length === 1 &&
-      Object.hasOwn(translations, LANGUAGE_NAMESPACE),
-    `${filename} must contain only the ${LANGUAGE_NAMESPACE} root namespace.`,
+      Object.hasOwn(translations, moduleId),
+    `${filename} must contain only the ${moduleId} root namespace.`,
   );
-  const contents = translations[LANGUAGE_NAMESPACE];
+  const contents = translations[moduleId];
   requireIdentity(
     contents && typeof contents === "object" && !Array.isArray(contents),
-    `${filename} ${LANGUAGE_NAMESPACE} must be an object.`,
+    `${filename} ${moduleId} must be an object.`,
   );
-  return Buffer.from(`${JSON.stringify({ [moduleId]: contents }, null, 2)}\n`);
+  return translations;
 }

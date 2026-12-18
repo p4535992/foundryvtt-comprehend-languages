@@ -45,7 +45,6 @@
     "foundry": "node build/foundry.ts",
     "pack": "node build/packs.ts pack",
     "unpack": "node build/packs.ts unpack",
-    "rename-module": "node build/rename.ts",
     "upstream:check": "node build/upstream.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.build.json",
     "types": "tsc -p tsconfig.declarations.json",

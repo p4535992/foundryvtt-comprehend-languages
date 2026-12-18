@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PROJECT_ROOT, errorMessage, isMain, reportError } from "./config.ts";
-import { renderLanguageSource, validateProjectIdentity } from "./identity.ts";
+import { parseLanguageSource, validateProjectIdentity } from "./identity.ts";
 
 async function collectFiles(directory: string): Promise<string[]> {
   const files = [];
@@ -93,8 +93,7 @@ export async function checkSource({ projectRoot = PROJECT_ROOT } = {}) {
       "Translation paths must be relative paths under lang/.",
     );
     const bytes = await fs.readFile(path.join(sourceRoot, language.path));
-    const translations = JSON.parse(bytes.toString("utf8"));
-    renderLanguageSource(bytes, { moduleId: manifest.id, filename: language.path });
+    const translations = parseLanguageSource(bytes, { moduleId: manifest.id, filename: language.path });
     validateTranslations(translations, language.path);
   }
   requireCondition(languageCodes.has("en"), "The template must include its English source language.");

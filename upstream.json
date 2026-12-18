@@ -65,10 +65,6 @@
       "gitBlobSha": "0e13d6f54b0dd5d14f5dd4a4c61a7724de53c1b3"
     },
     {
-      "path": "build/rename.ts",
-      "gitBlobSha": "9736d1fe6ca32e16e3544fea1a13669c3b172a1a"
-    },
-    {
       "path": "build/verify-package.ts",
       "gitBlobSha": "eccbeabf877edbac2d7ad5e995d66bcfa7350c31"
     },
@@ -249,8 +245,8 @@
       ]
     },
     {
-      "localPaths": ["build/identity.ts", "build/rename.ts"],
-      "decision": "Original validation of the three authored identity files, structural language-root transformation, and targeted renaming with generated lockfile metadata."
+      "localPaths": ["build/identity.ts", "build/check-source.ts"],
+      "decision": "Check the manifest, package and constants together. Validate translation keys against the manifest ID and copy catalogs unchanged."
     },
     {
       "localPaths": ["src/scripts/socket/socketlib-proxy.ts", "wiki/socketlib-migration.md"],

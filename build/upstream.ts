@@ -20,7 +20,6 @@ const ALLOWED_FILES = new Set([
   "build/packs.ts",
   "build/publish-release.ts",
   "build/release.ts",
-  "build/rename.ts",
   "build/verify-package.ts",
   "foundryconfig.example.json",
   "package-lock.json",

@@ -16,7 +16,7 @@ Version 14.0.0 moves the module to the TypeScript and Vite toolchain and ports t
 
 The validation gates for this release include:
 
-- Strict TypeScript checking, ESLint for TypeScript and JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and the placeholder translation layout.
+- Strict TypeScript checking, ESLint for TypeScript and JavaScript and a source-contract check for JSON, the three identity files, literal constants, version equality, and translation roots matching the manifest ID.
 - Prettier formatting checks using the repository's configuration.
 - Behavioral tests with the built-in Node test runner for API readiness, native query registration, caller authorization, per-user results, guarded socket alias serialization, and targeted identity changes.
 - Translation tests for the HTML splitting, the legacy link conversion, the request parameters, the typed DeepL failures for quota, token, and rate limiting, the paragraph-by-paragraph translation, the fragments without text, the retry of a rate-limited request, and the translation entry points of the API.
