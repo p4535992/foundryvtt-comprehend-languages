@@ -81,7 +81,7 @@ wiki/img/                     Screenshots used by the README and the guides
 
 ## Local setup
 
-Use Node.js 24.14.1 or later on the Node 24 line selected by `.nvmrc` and npm 11.9.0 with the committed lockfile. Run `npm ci` and copy `foundryconfig.example.json` to `foundryconfig.json`. Foundry runs the generated `module.js` without these tools.
+Use Node.js from `.nvmrc` and the npm version in the `packageManager` field of `package.json`. Run `npm ci` and copy `foundryconfig.example.json` to `foundryconfig.json`. Foundry runs the generated `module.js` without these tools.
 
 Set `dataPath` to the **Data directory**, such as `/home/example/FoundryVTT/Data`, rather than the parent directory. The link command uses `Data/modules`; the launcher passes the parent to Foundry's `--dataPath` argument.
 
