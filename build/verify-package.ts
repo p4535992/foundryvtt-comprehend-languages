@@ -11,6 +11,7 @@ export const EXCLUDED_DIRECTORIES = new Set(["wiki", "tests", "__tests__", "node
 const CHANGE_CATEGORIES = new Set(["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]);
 
 interface VerificationOptions {
+  projectRoot?: string;
   tag?: string;
   repository?: string;
   release?: boolean;
