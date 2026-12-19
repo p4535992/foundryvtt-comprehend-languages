@@ -5,9 +5,9 @@ import { parseArgs } from "node:util";
 import { PROJECT_ROOT, getModuleDirectory, isMain, reportError } from "./config.ts";
 import { assertArchivePath, decodeZip, MAX_UNCOMPRESSED_BYTES } from "./zip.ts";
 
-const RUNTIME_DIRECTORIES = new Set(["assets", "lang", "styles", "templates", "scripts", "packs", "chunks", "wiki"]);
-const ROOT_FILES = new Set(["module.json", "README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
-const REQUIRED_FILES = ["module.json", "README.md", "CHANGELOG.md", "LICENSE"];
+const RUNTIME_DIRECTORIES = new Set(["assets", "lang", "styles", "templates", "scripts", "packs", "chunks"]);
+/** Directories that must never appear in installable module files. */
+export const EXCLUDED_DIRECTORIES = new Set(["wiki", "tests", "__tests__", "node_modules", "_source", "packs-src"]);
 const CHANGE_CATEGORIES = new Set(["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]);
 
 interface VerificationOptions {
@@ -155,14 +155,12 @@ function assertRuntimePath(name: string) {
   assertArchivePath(name);
   const parts = name.split("/");
   if (
-    parts.some(
-      (part) => part.startsWith(".") || part === "node_modules" || part === "__tests__" || part === "_source",
-    ) ||
+    parts.some((part) => part.startsWith(".") || EXCLUDED_DIRECTORIES.has(part)) ||
     /\.(?:ts|tsx|jsx|scss|sass|less|map)$/iu.test(name) ||
     /(?:^|\/)[^/]*\.(?:test|spec)\.[cm]?js$/iu.test(name) ||
     name.endsWith(".lock") ||
     (parts.length > 1 && !RUNTIME_DIRECTORIES.has(parts[0])) ||
-    (parts.length === 1 && !ROOT_FILES.has(name) && !/\.(?:js|mjs|css)$/u.test(name))
+    (parts.length === 1 && name !== "module.json" && !/\.(?:js|mjs|css)$/u.test(name))
   ) {
     throw new Error("Development or unexpected file in distributable: " + name);
   }
@@ -207,12 +205,10 @@ export function verifyModuleFiles(
 export function verifyModuleFiles(files: Map<string, Buffer>, options?: VerificationOptions): VerifiedModule;
 export function verifyModuleFiles(
   files: Map<string, Buffer>,
-  { tag, repository, release = false }: VerificationOptions = {},
+  { tag, repository, release = false, projectRoot = PROJECT_ROOT }: VerificationOptions = {},
 ) {
   for (const name of files.keys()) assertRuntimePath(name);
-  for (const name of REQUIRED_FILES) {
-    if (!files.get(name)?.length) throw new Error("Required distribution file is missing or empty: " + name);
-  }
+  if (!files.get("module.json")?.length) throw new Error("Missing or empty module.json in distribution.");
   let manifest: Manifest;
   try {
     manifest = JSON.parse(files.get("module.json")!.toString("utf8"));
@@ -277,7 +273,7 @@ export function verifyModuleFiles(
     }
     if (manifest.download !== expected.download)
       throw new Error("Manifest download must point to module.zip on the exact release tag.");
-    changelog = extractChangelogEntry(files.get("CHANGELOG.md")!.toString("utf8"), parsed.tag);
+    changelog = extractChangelogEntry(fs.readFileSync(path.join(projectRoot, "CHANGELOG.md"), "utf8"), parsed.tag);
   }
   return { manifest, fileCount: files.size, changelog };
 }
@@ -287,11 +283,13 @@ export function verifyModuleDirectory(directory: string, options: VerificationOp
 }
 
 export function verifyPackage({
+  projectRoot = PROJECT_ROOT,
   manifestPath,
   zipPath,
   tag,
   repository,
 }: {
+  projectRoot?: string;
   manifestPath: string;
   zipPath: string;
   tag?: string;
@@ -317,7 +315,7 @@ export function verifyPackage({
   if (!files.get("module.json")?.equals(manifestBytes)) {
     throw new Error("Attached module.json and the ZIP manifest must be byte-identical.");
   }
-  return verifyModuleFiles(files, { tag, repository, release: true });
+  return verifyModuleFiles(files, { tag, repository, projectRoot, release: true });
 }
 
 function main() {
