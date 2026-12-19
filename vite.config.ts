@@ -4,6 +4,11 @@ import { defineConfig } from "vite";
 import { PROJECT_ROOT, getModuleDirectory, readFoundryConfig, readManifest } from "./build/config.ts";
 import { createResourcesPlugin } from "./build/build.ts";
 
+/**
+ * Build the Vite configuration for serving or bundling the Foundry module.
+ *
+ * @param options - Project root, command, build mode, output directory, and watch flag.
+ */
 export function createModuleConfig({
   projectRoot = PROJECT_ROOT,
   command = "build",

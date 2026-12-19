@@ -5,6 +5,12 @@ import { PROJECT_ROOT, getModuleDirectory, isMain, readManifest, reportError } f
 import { runPacks } from "./packs.ts";
 import { collectModuleFiles, verifyModuleDirectory, verifyModuleFiles } from "./verify-package.ts";
 
+/**
+ * Verify the built distribution, compiling declared packs in a temporary directory for validation.
+ *
+ * @param options - Project root containing the manifest and distribution.
+ * @returns The verified manifest and file count.
+ */
 export async function checkDistribution({ projectRoot = PROJECT_ROOT } = {}) {
   const built = getModuleDirectory("dist", projectRoot);
   if (!readManifest(projectRoot).packs?.length) return verifyModuleDirectory(built);

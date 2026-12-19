@@ -43,6 +43,7 @@ function validateTranslations(value: unknown, file: string, prefix = "") {
   }
 }
 
+/** Check the module identity, source JSON and translations before packaging. */
 export async function checkSource({ projectRoot = PROJECT_ROOT } = {}) {
   const { manifest } = await validateProjectIdentity({ projectRoot });
   const sourceRoot = path.join(projectRoot, "src");

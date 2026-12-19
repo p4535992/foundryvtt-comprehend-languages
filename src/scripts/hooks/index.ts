@@ -17,6 +17,10 @@ async function runStage(name: string, handler: () => void | Promise<void>) {
   }
 }
 
+/**
+ * Register the one-time init, setup, and ready callbacks for this client. Repeated calls leave the
+ * existing callbacks in place.
+ */
 export function registerHooks() {
   if (registered) return;
   registered = true;

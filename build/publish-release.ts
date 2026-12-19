@@ -9,7 +9,8 @@ import { renderChangelogSection, renderInstallationSection, updateReleaseBody } 
 const COMMIT_PATTERN = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/iu;
 const ASSET_NAMES = ["module.json", "module.zip"];
 
-type ReleaseRequest = ReturnType<typeof normalizeReleaseRequest>;
+/** Validated version, tag, release channel, and immutable source commit used during publication. */
+export type ReleaseRequest = ReturnType<typeof normalizeReleaseRequest>;
 interface Release {
   id: number;
   tag_name: string;
@@ -29,17 +30,37 @@ interface GitObject {
   sha: string;
   type: string;
 }
-interface RequestOptions {
+/**
+ * Optional JSON payload, binary asset body, content type, and upload-host selection for a GitHub
+ * request.
+ */
+export interface RequestOptions {
   json?: Record<string, unknown>;
   body?: Buffer;
   contentType?: string;
   upload?: boolean;
 }
-interface GitHubApi {
+/** GitHub release client used to manage tags, drafts, and their assets. */
+export interface GitHubApi {
+  /**
+   * Send an authenticated GitHub API or asset upload request.
+   *
+   * @param method - HTTP method.
+   * @param resource - Repository API path beginning with `/repos/`.
+   * @param options - Request payload and upload options.
+   * @returns The decoded response, or null for a response without content.
+   */
   request<T>(method: string, resource: string, options?: RequestOptions): Promise<T>;
 }
 type ArtifactFile = ReturnType<typeof loadArtifacts>["files"][number];
 
+/**
+ * Validate the release version, its channel, and the full source commit SHA.
+ *
+ * @param version - Semantic version without a `v` prefix.
+ * @param channel - Either `stable` or `prerelease`, matching the version.
+ * @param commit - Full Git commit SHA for the release.
+ */
 export function normalizeReleaseRequest(version: unknown, channel: unknown, commit: unknown) {
   if (channel !== "stable" && channel !== "prerelease") {
     throw new Error("Release channel must be stable or prerelease.");
@@ -59,10 +80,21 @@ export function normalizeReleaseRequest(version: unknown, channel: unknown, comm
   return { version: parsed.version, tag: parsed.version, channel, commit: commit.toLowerCase(), prerelease };
 }
 
+/**
+ * Create the HTML comment used to recognize a draft for this publication.
+ *
+ * @param request - Tag, channel, and source commit identifying the draft.
+ */
 export function publicationMarker({ tag, channel, commit }: Pick<ReleaseRequest, "tag" | "channel" | "commit">) {
   return `<!-- foundry-module-template:publication ${tag} ${channel} ${commit} -->`;
 }
 
+/**
+ * Create an authenticated GitHub client for release metadata and asset uploads.
+ *
+ * @param token - GitHub token with access to the release repository.
+ * @param fetchImplementation - Fetch implementation used for outgoing requests.
+ */
 export function createGitHubApi(token: string | undefined, fetchImplementation = fetch): GitHubApi {
   if (typeof token !== "string" || !token.trim()) throw new Error("GH_TOKEN is required to publish a release.");
   return {
@@ -232,6 +264,13 @@ function loadArtifacts(artifactDirectory: string, request: ReleaseRequest, repos
   };
 }
 
+/**
+ * Create or resume a matching release draft, verify its assets, and publish it when requested.
+ *
+ * @param options - Version, channel, source commit, repository, artifact paths, optional API client,
+ *   and draft-only flag.
+ * @returns The confirmed release ID, URL, state, and uploaded asset metadata.
+ */
 export async function publishRelease({
   version,
   channel,

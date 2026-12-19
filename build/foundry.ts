@@ -5,6 +5,12 @@ import { spawn } from "node:child_process";
 import { parseArgs } from "node:util";
 import { getFoundryDataDirectory, isMain, readFoundryConfig, reportError } from "./config.ts";
 
+/**
+ * Build the executable and argument list for a configured Foundry installation.
+ *
+ * @param config - Local Foundry configuration with version profiles.
+ * @param version - Profile to launch, defaulting to the configured version or 14.
+ */
 export function createFoundryLaunch(config: FoundryConfig, version = config.defaultVersion ?? "14") {
   const profile = config.versions?.[version];
   if (!profile || typeof profile !== "object")
@@ -37,6 +43,13 @@ export function createFoundryLaunch(config: FoundryConfig, version = config.defa
   return { executable, args, version };
 }
 
+/**
+ * Launch the selected Foundry profile and wait for the process to exit.
+ *
+ * @param config - Local Foundry configuration with version profiles.
+ * @param version - Optional version profile to select.
+ * @returns The process exit code.
+ */
 export function startFoundry(config: FoundryConfig, version?: string) {
   const launch = createFoundryLaunch(config, version);
   console.log(`Starting configured Foundry ${launch.version}.`);

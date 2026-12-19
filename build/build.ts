@@ -52,6 +52,13 @@ async function copyTree(
   for (const name of names) await copyTree(path.join(source, name), path.join(destination, name), readBytes);
 }
 
+/**
+ * Validate translation roots and return the original static file bytes.
+ *
+ * @param file - Path to the source file.
+ * @param options - Source directory and module ID used to check translations.
+ * @returns The bytes to write or serve.
+ */
 export async function readStaticResource(
   file: string,
   { sourceRoot = path.join(PROJECT_ROOT, "src"), moduleId }: { sourceRoot?: string; moduleId?: string } = {},
@@ -64,12 +71,23 @@ export async function readStaticResource(
   return bytes;
 }
 
+/**
+ * Check whether a path is the manifest or belongs to a static resource directory.
+ *
+ * @param file - Path to classify.
+ * @param sourceRoot - Directory containing the module source.
+ */
 export function isStaticResource(file: string, sourceRoot = path.join(PROJECT_ROOT, "src")) {
   const relative = path.relative(sourceRoot, file);
   if (!relative || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return false;
   return relative === "module.json" || STATIC_DIRECTORIES.includes(relative.split(path.sep)[0]);
 }
 
+/**
+ * Synchronize the manifest, translations, templates, and assets into the built module.
+ *
+ * @param options - Source and destination directories and the optional expected module ID.
+ */
 export async function syncStaticResources({
   sourceRoot = path.join(PROJECT_ROOT, "src"),
   targetRoot = getModuleDirectory(),
@@ -89,6 +107,12 @@ export async function syncStaticResources({
   }
 }
 
+/**
+ * Watch the source tree and queue debounced updates to its static files.
+ *
+ * @param options - Directories to synchronize, expected module ID, debounce interval, and callbacks.
+ * @returns An asynchronous function that stops the watcher and waits for pending work.
+ */
 export function watchStaticResources({
   sourceRoot,
   targetRoot,
@@ -151,6 +175,11 @@ const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
 };
 
+/**
+ * Create the Vite plugin that stages module resources and serves them in development.
+ *
+ * @param options - Project and output directories, build mode, and watch flag.
+ */
 export function createResourcesPlugin({
   projectRoot = PROJECT_ROOT,
   outRoot = "dist",
@@ -245,6 +274,12 @@ export function createResourcesPlugin({
   };
 }
 
+/**
+ * Run Vite for the selected module build, preserving existing compendium packs.
+ *
+ * @param options - Project and output directories, build mode, and whether to watch for changes.
+ * @returns The Vite build result or watcher.
+ */
 export async function runBuild({
   projectRoot = PROJECT_ROOT,
   outRoot = "dist",

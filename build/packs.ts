@@ -4,17 +4,28 @@ import { parseArgs } from "node:util";
 import { PROJECT_ROOT, errorMessage, getModuleDirectory, isMain, readManifest, reportError } from "./config.ts";
 import { prepareModuleDirectory } from "./clean.ts";
 
-interface PackSelection {
+/** Project and output roots and an optional manifest pack name used to select pack jobs. */
+export interface PackSelection {
   projectRoot?: string;
   outRoot?: string;
   pack?: string;
 }
-interface PackOptions extends PackSelection {
+/**
+ * Options for compiling or extracting the selected compendiums, including overwrite permission and the
+ * CLI implementation.
+ */
+export interface PackOptions extends PackSelection {
   action?: string;
   force?: boolean;
   cli?: Pick<typeof import("@foundryvtt/foundryvtt-cli"), "compilePack" | "extractPack">;
 }
 
+/**
+ * Resolve the editable source and compiled destination for each selected manifest pack.
+ *
+ * @param selection - Root directories and an optional pack name.
+ * @returns The matching pack jobs.
+ */
 export function getPackJobs({ projectRoot = PROJECT_ROOT, outRoot = "dist", pack }: PackSelection = {}) {
   const manifest = readManifest(projectRoot);
   const seen = new Set();
@@ -41,6 +52,12 @@ export function getPackJobs({ projectRoot = PROJECT_ROOT, outRoot = "dist", pack
   return selected;
 }
 
+/**
+ * Compile selected packs or extract them back to editable source with the Foundry CLI.
+ *
+ * @param options - Pack selection, operation, CLI implementation, and whether existing output can be
+ *   replaced.
+ */
 export async function runPacks({
   action = "pack",
   projectRoot = PROJECT_ROOT,

@@ -3,7 +3,11 @@
 // Local changes: TypeScript, lazy selection, explicit validation, no eager dialog,
 // and globalThis-only target resolution instead of eval.
 
-type WrapperCallback = (this: unknown, ...args: never[]) => unknown;
+/**
+ * Callback invoked with the wrapped receiver and the arguments supplied by the selected registration
+ * mode.
+ */
+export type WrapperCallback = (this: unknown, ...args: never[]) => unknown;
 export type WrapperType = "WRAPPER" | "MIXED" | "OVERRIDE" | "LISTENER" | number;
 export interface WrapperOptions {
   chain?: boolean;
@@ -11,6 +15,15 @@ export interface WrapperOptions {
 }
 export interface WrapperImplementation {
   is_fallback: boolean;
+  /**
+   * Register a callback for the specified method or accessor.
+   *
+   * @param packageId - Foundry ID of the registering package.
+   * @param target - Global property path of the method or accessor.
+   * @param callback - Function to invoke when the target is called.
+   * @param type - libWrapper registration mode.
+   * @param options - Optional binding and chaining behavior.
+   */
   register(
     packageId: string,
     target: string,
@@ -50,26 +63,41 @@ function parseTarget(target: string) {
  * targets reachable from globalThis and does not implement unregister/conflicts.
  */
 export class LibWrapperFallback {
+  /** Identify the bundled implementation to callers choosing a wrapper service. */
   static get is_fallback() {
     return true;
   }
 
+  /** Registration mode for wrapping a call with access to the original function. */
   static get WRAPPER() {
     return "WRAPPER";
   }
 
+  /** Registration mode for callbacks that decide whether to call the original function. */
   static get MIXED() {
     return "MIXED";
   }
 
+  /** Registration mode for replacing the original call. */
   static get OVERRIDE() {
     return "OVERRIDE";
   }
 
+  /** Registration mode for observing a call before the original function runs. */
   static get LISTENER() {
     return "LISTENER";
   }
 
+  /**
+   * Install a wrapper on the target while preserving its receiver.
+   *
+   * @param packageId - Foundry ID of the registering package.
+   * @param target - Global property path, optionally ending in `#set` for a setter.
+   * @param callback - Function invoked when the target is called.
+   * @param type - Registration mode, defaulting to `MIXED`.
+   * @param options - Use `bind` for extra arguments and `chain` to control access to the original
+   *   function.
+   */
   static register(
     packageId: string,
     target: string,
@@ -129,6 +157,7 @@ export class LibWrapperFallback {
   }
 }
 
+/** Return the installed libWrapper implementation when available, or the bundled fallback. */
 export function getLibWrapper(): WrapperImplementation {
   const implementation = globalThis.libWrapper;
   if (implementation?.is_fallback === false && typeof implementation.register === "function") {

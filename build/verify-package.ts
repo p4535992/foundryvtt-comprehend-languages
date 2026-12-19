@@ -10,7 +10,8 @@ const RUNTIME_DIRECTORIES = new Set(["assets", "lang", "styles", "templates", "s
 export const EXCLUDED_DIRECTORIES = new Set(["wiki", "tests", "__tests__", "node_modules", "_source", "packs-src"]);
 const CHANGE_CATEGORIES = new Set(["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]);
 
-interface VerificationOptions {
+/** Release metadata used to check the packaged version, URLs, and changelog. */
+export interface VerificationOptions {
   projectRoot?: string;
   tag?: string;
   repository?: string;
@@ -18,6 +19,12 @@ interface VerificationOptions {
 }
 export type ChangelogEntry = ReturnType<typeof extractChangelogEntry>;
 
+/**
+ * Validate a Foundry module ID for use in manifests and distribution paths.
+ *
+ * @param id - Candidate module ID.
+ * @returns The validated ID.
+ */
 export function validateModuleId(id: unknown) {
   if (typeof id !== "string" || !/^[a-z][a-z0-9-]*$/u.test(id)) {
     throw new Error(
@@ -27,6 +34,12 @@ export function validateModuleId(id: unknown) {
   return id;
 }
 
+/**
+ * Parse a semantic release version without a `v` prefix.
+ *
+ * @param tag - Tag supplied by the release process.
+ * @returns The validated tag and version.
+ */
 export function parseReleaseTag(tag: unknown) {
   if (typeof tag !== "string") throw new Error("A release tag is required.");
   const version = tag;
@@ -40,6 +53,11 @@ export function parseReleaseTag(tag: unknown) {
   return { tag, version };
 }
 
+/**
+ * Read the release version and verify that the manifest and npm package agree.
+ *
+ * @param projectRoot - Root containing the source manifest and npm package.
+ */
 export function readProjectReleaseVersion(projectRoot = PROJECT_ROOT) {
   const manifest: Manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, "src", "module.json"), "utf8"));
   const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, "package.json"), "utf8"));
@@ -50,6 +68,13 @@ export function readProjectReleaseVersion(projectRoot = PROJECT_ROOT) {
   return version;
 }
 
+/**
+ * Extract and validate the dated changelog entry for a release.
+ *
+ * @param changelog - Complete changelog Markdown.
+ * @param tag - Release version to locate.
+ * @returns The version, date, and entry body including reference links.
+ */
 export function extractChangelogEntry(changelog: string, tag: unknown) {
   const { version } = parseReleaseTag(tag);
   if (typeof changelog !== "string") throw new Error("CHANGELOG.md must contain Markdown text.");
@@ -114,6 +139,12 @@ export function extractChangelogEntry(changelog: string, tag: unknown) {
   return { version, date, body: completeBody };
 }
 
+/**
+ * Validate the `owner/name` GitHub repository identifier used by release commands.
+ *
+ * @param repository - Candidate repository identifier.
+ * @returns The validated identifier.
+ */
 export function validateRepository(repository: unknown) {
   if (
     typeof repository !== "string" ||
@@ -125,6 +156,12 @@ export function validateRepository(repository: unknown) {
   return repository;
 }
 
+/**
+ * Construct the manifest, archive, and release URLs for a stable release or prerelease.
+ *
+ * @param repository - GitHub repository in `owner/name` form.
+ * @param tag - Semantic release tag.
+ */
 export function releaseUrls(repository: unknown, tag: unknown) {
   const validRepository = validateRepository(repository);
   const { version } = parseReleaseTag(tag);
@@ -167,6 +204,13 @@ function assertRuntimePath(name: string) {
   }
 }
 
+/**
+ * Collect distributable module files using paths relative to the module root.
+ *
+ * @param directory - Built module directory.
+ * @param options - Optional replacement directory containing compiled packs.
+ * @returns A map of package paths to file contents.
+ */
 export function collectModuleFiles(directory: string, { packsDirectory }: { packsDirectory?: string } = {}) {
   const root = path.resolve(directory);
   const files = new Map<string, Buffer>();
@@ -194,15 +238,33 @@ export function collectModuleFiles(directory: string, { packsDirectory }: { pack
   return files;
 }
 
-interface VerifiedModule {
+/**
+ * Manifest and file count from distribution verification, with the changelog entry when checking a
+ * release.
+ */
+export interface VerifiedModule {
   manifest: Manifest;
   fileCount: number;
   changelog?: ChangelogEntry;
 }
+/**
+ * Verify package contents and require the release changelog entry.
+ *
+ * @param files - Package paths and their contents.
+ * @param options - Release tag and repository with release validation enabled.
+ * @returns Verified metadata including the matching changelog entry.
+ */
 export function verifyModuleFiles(
   files: Map<string, Buffer>,
   options: VerificationOptions & { release: true },
 ): VerifiedModule & { changelog: ChangelogEntry };
+/**
+ * Verify the manifest and the files it references, applying any supplied release checks.
+ *
+ * @param files - Package paths and their contents.
+ * @param options - Optional release version and repository constraints.
+ * @returns The verified manifest, file count, and any validated changelog entry.
+ */
 export function verifyModuleFiles(files: Map<string, Buffer>, options?: VerificationOptions): VerifiedModule;
 export function verifyModuleFiles(
   files: Map<string, Buffer>,
@@ -279,10 +341,23 @@ export function verifyModuleFiles(
   return { manifest, fileCount: files.size, changelog };
 }
 
+/**
+ * Load a built module from disk and verify its distribution contents.
+ *
+ * @param directory - Built module directory.
+ * @param options - Optional release checks to apply.
+ */
 export function verifyModuleDirectory(directory: string, options: VerificationOptions = {}) {
   return verifyModuleFiles(collectModuleFiles(directory), options);
 }
 
+/**
+ * Verify that the attached manifest matches the copy in the ZIP and that the package matches its
+ * release.
+ *
+ * @param options - Manifest and ZIP paths, release tag, and GitHub repository.
+ * @returns The verified module and matching changelog entry.
+ */
 export function verifyPackage({
   projectRoot = PROJECT_ROOT,
   manifestPath,

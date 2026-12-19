@@ -6,6 +6,13 @@ const UTF8 = 0x0800;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 export const MAX_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
+/**
+ * Validate that an archive member name is a safe, portable relative path.
+ *
+ * @param name - Path as stored in the ZIP.
+ * @param options - Whether the entry represents a directory.
+ * @returns The validated path.
+ */
 export function assertArchivePath(name: string, { directory = false } = {}) {
   // eslint-disable-next-line no-control-regex -- Archive paths must reject control characters and backslashes.
   if (typeof name !== "string" || !name || /[\u0000-\u001f\u007f\\]/u.test(name)) {

@@ -12,6 +12,12 @@ async function statIfPresent(file: string) {
   }
 }
 
+/**
+ * Prepare the module's output directory after verifying its path and ownership.
+ *
+ * @param options - Project root and parent output directory.
+ * @returns The prepared module directory.
+ */
 export async function prepareModuleDirectory({ outRoot = "dist", projectRoot = PROJECT_ROOT } = {}) {
   const { id } = readManifest(projectRoot);
   const parent = path.resolve(projectRoot, outRoot);
@@ -40,6 +46,13 @@ export async function prepareModuleDirectory({ outRoot = "dist", projectRoot = P
   return directory;
 }
 
+/**
+ * Remove build products from the verified module output directory.
+ *
+ * @param options - Project root, output directory, and whether to preserve compiled packs (the
+ *   default).
+ * @returns The cleaned module directory.
+ */
 export async function cleanModuleDirectory({
   outRoot = "dist",
   projectRoot = PROJECT_ROOT,

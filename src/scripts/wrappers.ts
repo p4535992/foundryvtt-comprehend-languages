@@ -33,6 +33,15 @@ function warnAboutFallback() {
   else Hooks.once("ready", notify);
 }
 
+/**
+ * Register a method or accessor wrapper under this module's ID.
+ *
+ * @param target - Global property path understood by libWrapper.
+ * @param wrapper - Callback invoked for the target.
+ * @param type - Registration mode, defaulting to `WRAPPER`.
+ * @param options - Binding and chaining options passed to the selected implementation.
+ * @returns The registration result from the active implementation.
+ */
 export function registerWrapper(
   target: string,
   wrapper: Wrapper,
@@ -45,6 +54,7 @@ export function registerWrapper(
   return registration;
 }
 
+/** Register each wrapper declared in the module's definitions list during setup. */
 export function registerConfiguredWrappers() {
   for (const { target, wrapper, type, options } of definitions) {
     registerWrapper(target, wrapper, type, options);

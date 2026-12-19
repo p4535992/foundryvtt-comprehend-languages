@@ -4,6 +4,10 @@ import { MODULE_ID } from "./constants.ts";
 export class HandlebarsHelpers {
   static helpers: typeof Handlebars.helpers = {};
 
+  /**
+   * Register the configured Handlebars helpers under module-prefixed names. A conflicting registration
+   * raises an error.
+   */
   static register() {
     const helpers = Object.entries(this.helpers);
     if (!helpers.length) return;

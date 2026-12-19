@@ -55,13 +55,19 @@ const ALLOWED_FILES = new Set([
   "wiki/socketlib-migration.md",
 ]);
 
-interface Baseline {
+/** Reviewed upstream repository, reference, and Git blob SHAs for the tracked template files. */
+export interface Baseline {
   schemaVersion: number;
   repository: string;
   ref: string;
   files: { path: string; gitBlobSha: string }[];
 }
 
+/**
+ * Read the upstream baseline and verify its schema and reviewed file list.
+ *
+ * @param filename - Path to the baseline JSON file.
+ */
 export function readUpstreamBaseline(filename = path.join(PROJECT_ROOT, "upstream.json")) {
   const baseline: Baseline = JSON.parse(fs.readFileSync(filename, "utf8"));
   if (
@@ -84,6 +90,12 @@ export function readUpstreamBaseline(filename = path.join(PROJECT_ROOT, "upstrea
   return baseline;
 }
 
+/**
+ * Compare the baseline's Git blob SHAs with the upstream files on GitHub.
+ *
+ * @param options - Reviewed baseline and an optional fetch implementation.
+ * @returns An unchanged, changed, or removed status for each baseline file.
+ */
 export async function compareUpstream({ baseline = readUpstreamBaseline(), fetchImplementation = fetch } = {}) {
   const token = process.env.GITHUB_TOKEN;
   const headers = {

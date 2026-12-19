@@ -11,6 +11,13 @@ import {
   reportError,
 } from "./config.ts";
 
+/**
+ * Link the built module into Foundry's data directory and recognize an existing link to the same
+ * target.
+ *
+ * @param options - Project root, output directory, and local Foundry configuration.
+ * @returns The link path, target directory, and whether the link was created.
+ */
 export async function linkModule({
   projectRoot = PROJECT_ROOT,
   outRoot = "dist",

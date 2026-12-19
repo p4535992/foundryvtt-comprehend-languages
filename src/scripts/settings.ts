@@ -63,6 +63,7 @@ function addProviderButton(_app: unknown, element: HTMLElement) {
   settings.prepend(row);
 }
 
+/** Register the client debug preference, reset menu, and issue tracker link. */
 export function registerSettings() {
   game.settings.register(MODULE_ID, SETTING_KEYS.debug, {
     name: translationKey("Settings.Debug.Name"),
@@ -78,15 +79,22 @@ export function registerSettings() {
   Hooks.on("renderSettingsConfig", addIssueTrackerLink);
 }
 
+/** Apply the saved debug preference to the logger after Foundry has registered the settings. */
 export function initializeSettings() {
   // Stored settings become readable during setup, after registration in init.
   configureLogging({ debug: getDebugEnabled() });
 }
 
+/** Read the current client's debug preference. */
 export function getDebugEnabled() {
   return Boolean(game.settings.get(MODULE_ID, SETTING_KEYS.debug));
 }
 
+/**
+ * Save the debug preference for the current client.
+ *
+ * @param enabled - Whether to enable module debug messages.
+ */
 export async function setDebugEnabled(enabled: boolean) {
   if (typeof enabled !== "boolean") throw new TypeError("The debug setting must be a boolean.");
   return game.settings.set(MODULE_ID, SETTING_KEYS.debug, enabled);

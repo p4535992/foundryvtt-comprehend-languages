@@ -26,6 +26,11 @@ export interface FoundryConfig {
 
 export const PROJECT_ROOT = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 
+/**
+ * Read the source manifest and validate its module ID.
+ *
+ * @param projectRoot - Root containing `src/module.json`.
+ */
 export function readManifest(projectRoot = PROJECT_ROOT): Manifest {
   const file = path.join(projectRoot, "src", "module.json");
   const manifest: Manifest = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -35,10 +40,21 @@ export function readManifest(projectRoot = PROJECT_ROOT): Manifest {
   return manifest;
 }
 
+/**
+ * Resolve the output directory named after the source manifest's module ID.
+ *
+ * @param base - Parent directory for built modules.
+ * @param projectRoot - Root used to read the manifest and resolve a relative base.
+ */
 export function getModuleDirectory(base = "dist", projectRoot = PROJECT_ROOT) {
   return path.resolve(projectRoot, base, readManifest(projectRoot).id);
 }
 
+/**
+ * Load local Foundry settings from `foundryconfig.json`.
+ *
+ * @param options - Project root and whether a missing file should yield an empty configuration.
+ */
 export function readFoundryConfig({ optional = false, projectRoot = PROJECT_ROOT } = {}): FoundryConfig {
   const file = path.join(projectRoot, "foundryconfig.json");
   if (!fs.existsSync(file)) {
@@ -54,6 +70,11 @@ export function readFoundryConfig({ optional = false, projectRoot = PROJECT_ROOT
   return config;
 }
 
+/**
+ * Resolve and validate the configured Foundry data directory.
+ *
+ * @param config - Local configuration containing the data path.
+ */
 export function getFoundryDataDirectory(config: FoundryConfig) {
   if (typeof config.dataPath !== "string" || !path.isAbsolute(config.dataPath)) {
     throw new Error("foundryconfig.json dataPath must be an absolute path to your Foundry Data directory.");
@@ -65,14 +86,29 @@ export function getFoundryDataDirectory(config: FoundryConfig) {
   return directory;
 }
 
+/**
+ * Check whether Node started this module as the command-line entry point.
+ *
+ * @param importMetaUrl - The calling module's `import.meta.url`.
+ */
 export function isMain(importMetaUrl: string) {
   return Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(importMetaUrl);
 }
 
+/**
+ * Extract a printable message from a thrown value.
+ *
+ * @param error - Value caught by the caller.
+ */
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Report a command-line error and set the process exit code to indicate failure.
+ *
+ * @param error - Value thrown by the command.
+ */
 export function reportError(error: unknown) {
   console.error(errorMessage(error));
   process.exitCode = 1;

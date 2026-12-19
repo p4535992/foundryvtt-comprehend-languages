@@ -11,6 +11,7 @@ import { registerModuleApi } from "../module-registry.ts";
 import { registerSettings } from "../settings.ts";
 import { registerSocketHandlers } from "../socket/handlers.ts";
 
+/** Register the module API, translation controls, settings, hooks and socket handlers at startup. */
 export function onInit() {
   registerModuleApi(moduleApi);
   registerSettings();

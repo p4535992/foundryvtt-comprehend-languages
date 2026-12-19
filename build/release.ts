@@ -74,6 +74,11 @@ function writeAtomic(filename: string, bytes: string | Buffer) {
   }
 }
 
+/**
+ * Render the managed Markdown installation instructions for a release.
+ *
+ * @param options - Release tag, GitHub repository, and Foundry module ID.
+ */
 export function renderInstallationSection({
   tag,
   repository,
@@ -107,6 +112,11 @@ export function renderInstallationSection({
   return text.trimEnd();
 }
 
+/**
+ * Render a changelog entry as the managed release notes section.
+ *
+ * @param entry - Validated version, date, and Markdown changes.
+ */
 export function renderChangelogSection(entry: ChangelogEntry) {
   return [
     CHANGELOG_SECTION_START,
@@ -144,6 +154,13 @@ function replaceManagedSection(
   return body.slice(0, start) + section + body.slice(end + endMarker.length);
 }
 
+/**
+ * Replace the managed release sections while preserving the surrounding Markdown.
+ *
+ * @param existingBody - Current release description.
+ * @param installationSection - Rendered installation section with its markers.
+ * @param changelogSection - Optional rendered changelog section with its markers.
+ */
 export function updateReleaseBody(
   existingBody: string | null | undefined,
   installationSection: string,
@@ -217,6 +234,12 @@ function runNodeScript(script: string, args: string[]) {
   if (result.status !== 0) throw new Error(script + " failed; release artifacts were not produced.");
 }
 
+/**
+ * Build in an isolated staging directory and package a verified manifest and ZIP for release.
+ *
+ * @param options - Release tag, repository, artifact directory, and whether to keep the staging files.
+ * @returns The release manifest, artifact paths, and packaged file count.
+ */
 export function prepareRelease({
   tag,
   repository,
