@@ -1,5 +1,8 @@
 # Comprehend Languages
 
+> [!NOTE]
+> Please [report any issues or feature requests here](https://github.com/p4535992/foundryvtt-comprehend-languages/issues)!
+
 ![Latest Release Download Count](https://img.shields.io/github/downloads/p4535992/foundryvtt-comprehend-languages/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge)
 ![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-comprehend-languages%2Fmaster%2Fsrc%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge)
 ![Latest Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2Fp4535992%2Ffoundryvtt-comprehend-languages%2Fmaster%2Fsrc%2Fmodule.json&label=Latest%20Release&prefix=v&query=$.version&colorB=red&style=for-the-badge)
